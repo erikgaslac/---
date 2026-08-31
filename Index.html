@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Ejecutivo — Carga Docente Multimarca</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --zegel:#E5591D; --idat:#EC8FCA; --ca:#111111;
+  --ink:#14161A; --ink2:#3D434D; --ink3:#767E8B;
+  --line:#E2E5EA; --line2:#EDEFF3;
+  --bg:#F5F6F8; --panel:#FFFFFF; --sidebar:#171A20; --sidebar2:#22262F;
+  --up:#0E9F6E; --down:#E02424; --flat:#8A93A2;
+  --acc:#2F5DFF;
+  --r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Archivo',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);
+  font-size:13px;-webkit-font-smoothing:antialiased;display:flex;overflow:hidden}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+
+/* ============ SIDEBAR ============ */
+#side{width:266px;min-width:266px;background:var(--sidebar);color:#E8EAEE;height:100vh;
+  display:flex;flex-direction:column;overflow:hidden}
+#side .brandbar{padding:16px 16px 13px;border-bottom:1px solid #2B303A}
+#side .brandbar h1{font-size:13.5px;font-weight:800;letter-spacing:-.2px;line-height:1.25}
+#side .brandbar p{font-size:10.5px;color:#8A93A2;margin-top:4px;letter-spacing:.3px;text-transform:uppercase;font-weight:600}
+.fscroll{flex:1;overflow-y:auto;padding:10px 12px 20px}
+.fscroll::-webkit-scrollbar{width:6px}
+.fscroll::-webkit-scrollbar-thumb{background:#3A4150;border-radius:3px}
+.fg{margin-bottom:7px;border:1px solid #2B303A;border-radius:8px;background:var(--sidebar2);overflow:hidden}
+.fh{display:flex;align-items:center;gap:7px;padding:9px 10px;cursor:pointer;user-select:none}
+.fh:hover{background:#2A2F3A}
+.fh .cap{flex:1;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#B9C0CC}
+.fh .badge{font-size:9.5px;font-weight:700;background:#3A4150;color:#D6DBE3;padding:2px 6px;border-radius:20px;min-width:20px;text-align:center}
+.fh .badge.on{background:var(--acc);color:#fff}
+.fh .chev{font-size:9px;color:#767E8B;transition:transform .18s}
+.fg.open .chev{transform:rotate(90deg)}
+.fbody{display:none;border-top:1px solid #2B303A;padding:8px}
+.fg.open .fbody{display:block}
+.fsearch{width:100%;background:#12151B;border:1px solid #343B47;color:#E8EAEE;border-radius:6px;
+  padding:6px 8px;font-size:11.5px;font-family:inherit;margin-bottom:6px}
+.fsearch:focus{outline:none;border-color:var(--acc)}
+.facts{display:flex;gap:5px;margin-bottom:6px}
+.facts button{flex:1;background:#12151B;border:1px solid #343B47;color:#9AA3B2;border-radius:5px;
+  padding:4px;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit}
+.facts button:hover{color:#fff;border-color:#5A6373}
+.flist{max-height:190px;overflow-y:auto}
+.flist::-webkit-scrollbar{width:5px}
+.flist::-webkit-scrollbar-thumb{background:#3A4150;border-radius:3px}
+.fopt{display:flex;align-items:center;gap:7px;padding:4px 5px;border-radius:5px;cursor:pointer;font-size:11.5px;color:#C8CED8;line-height:1.3}
+.fopt:hover{background:#2E3440}
+.fopt input{accent-color:var(--acc);width:13px;height:13px;flex-shrink:0;cursor:pointer}
+.fopt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fopt .cnt{margin-left:auto;font-size:9.5px;color:#6B7382;font-family:'IBM Plex Mono',monospace;flex-shrink:0}
+#resetAll{margin:0 12px 12px;padding:9px;background:#2B303A;border:1px solid #3A4150;color:#D6DBE3;
+  border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;letter-spacing:.3px}
+#resetAll:hover{background:#E02424;border-color:#E02424;color:#fff}
+
+/* ============ MAIN ============ */
+#main{flex:1;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+#main::-webkit-scrollbar{width:9px}
+#main::-webkit-scrollbar-thumb{background:#C7CDD6;border-radius:5px}
+#top{position:sticky;top:0;z-index:40;background:rgba(245,246,248,.94);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding:12px 22px 0}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs::-webkit-scrollbar{height:0}
+.tab{padding:8px 13px;border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:600;
+  color:var(--ink3);cursor:pointer;border-bottom:2.5px solid transparent;white-space:nowrap;letter-spacing:-.1px}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:700}
+.chipbar{display:flex;flex-wrap:wrap;gap:5px;padding:9px 0 10px;min-height:34px;align-items:center}
+
+.updatebar{display:flex;align-items:center;gap:12px;padding:11px 22px 0}
+#btnUpdate{display:flex;align-items:center;gap:7px;background:var(--acc);color:#fff;border:none;
+  border-radius:8px;padding:7px 14px;font:700 11.5px 'Archivo',sans-serif;letter-spacing:-.1px;
+  cursor:pointer;transition:background .15s,opacity .15s}
+#btnUpdate:hover{background:#2450DB}
+#btnUpdate:disabled{opacity:.6;cursor:default}
+#btnUpdate .ico{display:inline-block;font-size:13px;line-height:1;transition:transform .5s}
+#btnUpdate.spin .ico{animation:spinIco 1s linear infinite}
+@keyframes spinIco{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+#updateProgWrap{display:flex;align-items:center;gap:8px;min-width:180px}
+#updateProgWrap.hide{display:none}
+#pages.hide{display:none}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:90px 24px;min-height:60vh}
+.empty-state.hide{display:none}
+.empty-icon{font-size:44px;opacity:.35;margin-bottom:14px}
+.empty-state h2{font:700 20px 'Archivo',sans-serif;color:var(--ink);margin:0 0 8px}
+.empty-state p{font-size:13px;color:var(--ink3);max-width:420px;line-height:1.6;margin:0}
+.empty-state b{color:var(--ink2)}
+.updateProgTrack{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden;min-width:120px}
+#updateProgFill{height:100%;width:0%;background:var(--up);border-radius:4px;transition:width .18s ease-out}
+#updateProgPct{font-size:11px;font-weight:700;color:var(--ink2);min-width:32px}
+.lastUpdate{font-size:10.5px;color:var(--ink3);margin-left:auto}
+.lastUpdate b{color:var(--ink2);font-weight:600}
+#updateError{display:none;font-size:11px;color:var(--down);background:#FEF1F1;border:1px solid #F5C6C6;
+  border-radius:6px;padding:5px 10px;max-width:420px}
+#updateError.show{display:block}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);
+  border-radius:20px;padding:3px 5px 3px 9px;font-size:10.5px;font-weight:600;color:var(--ink2)}
+.chip b{font-weight:700;color:var(--ink)}
+.chip .x{cursor:pointer;color:var(--ink3);font-size:13px;line-height:1;padding:0 3px;border-radius:50%}
+.chip .x:hover{background:#FEE;color:var(--down)}
+.chip.empty{border:none;background:none;color:var(--ink3);font-weight:500;padding-left:0}
+#pages{padding:16px 22px 60px}
+.page{display:none}
+.page.on{display:block}
+
+/* ============ CARDS ============ */
+.sec{margin-bottom:16px}
+.sech{display:flex;align-items:baseline;gap:9px;margin-bottom:9px}
+.sech h2{font-size:13px;font-weight:800;letter-spacing:-.25px}
+.sech p{font-size:11px;color:var(--ink3)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
+.card h3{font-size:11.5px;font-weight:700;color:var(--ink);margin-bottom:2px;letter-spacing:-.1px}
+.card .sub{font-size:10px;color:var(--ink3);margin-bottom:11px;line-height:1.4}
+.grid{display:grid;gap:11px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.g23{grid-template-columns:2fr 3fr}
+.g32{grid-template-columns:3fr 2fr}
+
+/* KPI */
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 13px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.kpi.k2::before{background:var(--zegel)} .kpi.k3::before{background:var(--idat)}
+.kpi.k4::before{background:#0E9F6E} .kpi.k5::before{background:#7B61FF}
+.kpi .lab{font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink3)}
+.kpi .val{font-size:25px;font-weight:800;letter-spacing:-1.2px;line-height:1.15;margin-top:3px;font-family:'IBM Plex Mono',monospace}
+.kpi .foot{font-size:10px;color:var(--ink3);margin-top:2px;display:flex;align-items:center;gap:5px}
+.dl{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.dl .lab{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink3)}
+.dl .val{font-size:17px;font-weight:800;font-family:'IBM Plex Mono',monospace;letter-spacing:-.6px;margin-top:1px}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
+
+/* charts */
+.cw{position:relative;width:100%}
+.h180{height:180px}.h210{height:210px}.h240{height:240px}.h270{height:270px}.h300{height:300px}.h340{height:340px}.h420{height:420px}
+
+/* tables */
+.tw{overflow:auto;max-height:430px;border:1px solid var(--line);border-radius:8px}
+.tw::-webkit-scrollbar{width:8px;height:8px}
+.tw::-webkit-scrollbar-thumb{background:#C7CDD6;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{position:sticky;top:0;background:#F0F2F5;text-align:left;padding:8px 9px;font-size:9.5px;font-weight:700;
+  letter-spacing:.4px;text-transform:uppercase;color:var(--ink2);border-bottom:1px solid var(--line);white-space:nowrap;z-index:2}
+th.n,td.n{text-align:right;font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+td{padding:7px 9px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+tbody tr:hover{background:#F7F9FC}
+tbody tr:last-child td{border-bottom:none}
+.rk{display:inline-block;width:19px;font-family:'IBM Plex Mono',monospace;color:var(--ink3);font-size:10px;font-weight:600}
+.pill{display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;font-weight:700;letter-spacing:.2px}
+.p-zegel{background:#FDEDE4;color:#B44314} .p-idat{background:#FCEDF7;color:#B4468F}
+.p-ca{background:#E9EAEC;color:#111} .p-tr{background:#E6F4EF;color:#0A6E4C} .p-nt{background:#FFF3E0;color:#A35A00}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;min-width:46px}
+.bar i{display:block;height:100%;border-radius:3px}
+
+/* insights */
+.ins{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:8px;padding:10px 12px}
+.ins .t{font-size:9.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:3px}
+.ins .b{font-size:12px;font-weight:700;letter-spacing:-.2px;line-height:1.35}
+.ins .d{font-size:10.5px;color:var(--ink2);margin-top:3px;line-height:1.45}
+.ins.g{border-left-color:var(--up)} .ins.r{border-left-color:var(--down)} .ins.o{border-left-color:var(--zegel)}
+.rec{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;margin-bottom:9px}
+.rec .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.rec .hd h4{font-size:12.5px;font-weight:800;letter-spacing:-.2px;flex:1}
+.prio{font-size:9px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 7px;border-radius:4px}
+.prio.a{background:#FDE8E8;color:#C81E1E} .prio.m{background:#FEF3C7;color:#92400E} .prio.b{background:#E1EFFE;color:#1E429F}
+.rec dl{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;font-size:11.5px;line-height:1.5}
+.rec dt{font-weight:700;font-size:9.5px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink3);padding-top:2px}
+.rec dd{color:var(--ink2)}
+.note{background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.55;color:#78350F}
+.note b{font-weight:700}
+.note.i{background:#EFF6FF;border-color:#BFDBFE;color:#1E3A8A}
+.empty{padding:36px;text-align:center;color:var(--ink3);font-size:12px}
+.lgd{display:flex;flex-wrap:wrap;gap:11px;margin-top:8px;font-size:10.5px;color:var(--ink2)}
+.lgd i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+@media(max-width:1400px){.g5{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1100px){.g23,.g32,.g3,.g2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="brandbar">
+    <h1>Carga Docente Multimarca</h1>
+    <p>Dashboard ejecutivo · Gerencia</p>
+  </div>
+  <div class="fscroll" id="filters"></div>
+  <button id="resetAll">Restablecer todos los filtros</button>
+</aside>
+
+<div id="main">
+  <div id="top">
+    <div class="tabs" id="tabs"></div>
+    <div class="updatebar">
+      <button id="btnUpdate" type="button">
+        <span class="ico">&#8635;</span><span id="btnUpdateLabel">ACTUALIZAR</span>
+      </button>
+      <input type="file" id="fileUpdate" accept=".xlsx,.xls" style="display:none">
+      <div id="updateProgWrap" class="hide">
+        <div class="updateProgTrack"><div id="updateProgFill"></div></div>
+        <span id="updateProgPct">0%</span>
+      </div>
+      <span id="lastUpdate" class="lastUpdate"></span>
+      <div id="updateError"></div>
+    </div>
+    <div class="chipbar" id="chips"></div>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <div class="empty-icon">&#128202;</div>
+    <h2>Sin datos cargados</h2>
+    <p>Este dashboard arranca vacío. Presiona <b>ACTUALIZAR</b> y selecciona el archivo <b>.xlsx</b> con la información de carga docente para ver los indicadores, filtros y gráficos.</p>
+  </div>
+
+  <div id="pages" class="hide">
+
+  <!-- ============ P1 RESUMEN ============ -->
+  <section class="page on" id="p1">
+    <div class="sec">
+      <div class="grid g5" id="kpis"></div>
+    </div>
+    <div class="sec">
+      <div class="grid g5" id="cover"></div>
+    </div>
+    <div class="sec">
+      <div class="sech"><h2>Distribución y evolución</h2><p>Todo responde a los filtros activos</p></div>
+      <div class="grid g23">
+        <div class="card">
+          <h3>Participación por marca</h3>
+          <div class="sub">Horas programadas estimadas</div>
+          <div class="cw h240"><canvas id="c_marcaDona"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Evolución por periodo académico</h3>
+          <div class="sub">Horas estimadas, orden cronológico por fecha de inicio</div>
+          <div class="cw h240"><canvas id="c_evo"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Comparativo entre años</h3>
+          <div class="sub">Variación absoluta y porcentual sobre la selección activa</div>
+          <div class="tw" style="max-height:none"><table id="t_anios"></table></div>
+        </div>
+        <div class="card">
+          <h3>Carga por marca y año</h3>
+          <div class="sub">Horas estimadas</div>
+          <div class="cw h240"><canvas id="c_marcaAnio"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sech"><h2>Insights ejecutivos</h2><p>Calculados sobre la selección activa</p></div>
+      <div class="grid g3" id="insights"></div>
+    </div>
+    <div class="sec">
+      <div class="sech"><h2>Recomendaciones para Gerencia</h2><p>Hallazgo → Evidencia → Impacto → Recomendación</p></div>
+      <div id="recs"></div>
+    </div>
+  </section>
+
+  <!-- ============ P2 MULTIMARCA ============ -->
+  <section class="page" id="p2">
+    <div class="sec">
+      <div class="sech"><h2>Comparativo multimarca</h2><p>Zegel · Idat · Corriente Alterna</p></div>
+      <div class="grid g3" id="marcaCards"></div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Ranking de marcas</h3>
+        <div class="sub">Métricas de cobertura y volumen. Docentes, cursos y sedes son conteos distintos, no sumables entre marcas.</div>
+        <div class="tw"><table id="t_marca"></table></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Perfil comparado</h3>
+          <div class="sub">Cada eje normalizado al máximo de la selección (100 = marca líder en ese eje)</div>
+          <div class="cw h340"><canvas id="c_radar"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Evolución por marca</h3>
+          <div class="sub">Horas estimadas por periodo</div>
+          <div class="cw h340"><canvas id="c_marcaEvo"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Modalidad de curso por marca</h3>
+          <div class="sub">Secciones, participación 100%</div>
+          <div class="cw h240"><canvas id="c_marcaMod"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Carga media por docente</h3>
+          <div class="sub">Horas estimadas y secciones promedio por docente activo</div>
+          <div class="cw h240"><canvas id="c_marcaProm"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P3 AÑOS Y PERIODOS ============ -->
+  <section class="page" id="p3">
+    <div class="sec"><div class="note i" id="n_anio"></div></div>
+    <div class="sec">
+      <div class="sech"><h2>Comparativo de años</h2><p>Variación absoluta, porcentual y sentido del cambio</p></div>
+      <div class="card"><div class="tw" style="max-height:none"><table id="t_anios2"></table></div></div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Troncal vs No Troncal</h3>
+          <div class="sub">Regla aplicada sobre el sufijo del código de periodo</div>
+          <div class="cw h240"><canvas id="c_tipo"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Troncal vs No Troncal por año</h3>
+          <div class="sub">Horas estimadas</div>
+          <div class="cw h240"><canvas id="c_tipoAnio"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Detalle por periodo académico</h3>
+        <div class="sub">Ordenado cronológicamente por fecha de inicio del periodo</div>
+        <div class="tw"><table id="t_periodos"></table></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Lógica de clasificación aplicada</h3>
+        <div class="sub">Cada código de periodo de la data real y su categoría resultante</div>
+        <div class="tw" style="max-height:300px"><table id="t_regla"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P4 SEDES ============ -->
+  <section class="page" id="p4">
+    <div class="sec"><div class="grid g4" id="sedeKpi"></div></div>
+    <div class="sec">
+      <div class="grid g32">
+        <div class="card">
+          <h3>Ranking de sedes por carga horaria</h3>
+          <div class="sub">Horas estimadas · top 15 de la selección</div>
+          <div class="cw h420"><canvas id="c_sede"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Mayor crecimiento y mayor reducción</h3>
+          <div class="sub">Variación de horas entre los dos años más recientes de la selección</div>
+          <div class="cw h420"><canvas id="c_sedeVar"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Detalle por sede</h3>
+        <div class="sub">Modalidad predominante calculada por secciones</div>
+        <div class="tw"><table id="t_sede"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P5 MODALIDAD Y CICLO ============ -->
+  <section class="page" id="p5">
+    <div class="sec"><div class="note i">La data no incluye un campo de <b>ciclo académico numérico</b>. Se usa <b>Modalidad de Ciclo</b> (presencial / virtual / semipresencial), que es el campo real disponible más cercano, junto con <b>Modalidad de Curso</b>.</div></div>
+    <div class="sec"><div class="grid g3" id="modKpi"></div></div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Modalidad de curso</h3>
+          <div class="sub">Distribución de horas, secciones y alumnos</div>
+          <div class="cw h240"><canvas id="c_modCurso"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Modalidad de ciclo</h3>
+          <div class="sub">Distribución de horas, secciones y alumnos</div>
+          <div class="cw h240"><canvas id="c_modCiclo"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Modalidad de ciclo por sede</h3>
+          <div class="sub">Participación de secciones · top 12 sedes</div>
+          <div class="cw h340"><canvas id="c_modSede"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Modalidad de ciclo por periodo</h3>
+          <div class="sub">Horas estimadas</div>
+          <div class="cw h340"><canvas id="c_modPer"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Cruce modalidad de ciclo × modalidad de curso</h3>
+        <div class="sub">Secciones distintas, verificado contra las filas de origen. El cero en ciclo Virtual × curso Presencial es un dato real del CSV, no un error de cálculo: los ciclos 100% virtuales no programan cursos presenciales. Los ciclos semipresenciales sí combinan ambos formatos.</div>
+        <div class="tw" style="max-height:none"><table id="t_mod"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P6 PROGRAMAS ============ -->
+  <section class="page" id="p6">
+    <div class="sec"><div class="grid g3" id="progKpi"></div></div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Carga por programa</h3>
+          <div class="sub">Horas estimadas</div>
+          <div class="cw h240"><canvas id="c_prog"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Programa por marca</h3>
+          <div class="sub">Horas estimadas, apilado</div>
+          <div class="cw h240"><canvas id="c_progMarca"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Ranking de carreras</h3>
+        <div class="sub">Una sección puede atender varias carreras; los totales por carrera no son sumables entre sí.</div>
+        <div class="tw"><table id="t_carrera"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P7 DOCENTES ============ -->
+  <section class="page" id="p7">
+    <div class="sec"><div class="grid g4" id="docKpi"></div></div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Concentración de la carga</h3>
+          <div class="sub">Curva de Pareto: % acumulado de horas según decil de docentes ordenados por carga</div>
+          <div class="cw h270"><canvas id="c_pareto"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Distribución de horas por docente</h3>
+          <div class="sub">Número de docentes por rango de carga horaria estimada</div>
+          <div class="cw h270"><canvas id="c_docHist"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Mayor carga docente</h3>
+          <div class="sub">Top 20 por horas estimadas</div>
+          <div class="tw"><table id="t_docTop"></table></div>
+        </div>
+        <div class="card">
+          <h3>Menor carga docente</h3>
+          <div class="sub">20 docentes con menor carga (excluye registros con 0 horas parseables)</div>
+          <div class="tw"><table id="t_docBot"></table></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Continuidad entre años</h3>
+        <div class="sub">Compara los dos años más recientes de la selección</div>
+        <div class="grid g4" id="docCont" style="margin-bottom:11px"></div>
+        <div class="tw"><table id="t_docVar"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P8 CURSOS ============ -->
+  <section class="page" id="p8">
+    <div class="sec"><div class="grid g4" id="curKpi"></div></div>
+    <div class="sec">
+      <div class="grid g2">
+        <div class="card">
+          <h3>Cursos con más secciones</h3>
+          <div class="sub">Top 15 de la selección</div>
+          <div class="cw h420"><canvas id="c_curSec"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Cursos con más alumnos</h3>
+          <div class="sub">Top 15 de la selección</div>
+          <div class="cw h420"><canvas id="c_curAl"></canvas></div>
+        </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="card">
+        <h3>Detalle de cursos</h3>
+        <div class="sub">Alumnos por sección permite detectar cursos masivos frente a cursos de grupo reducido</div>
+        <div class="tw"><table id="t_curso"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ P9 CALIDAD ============ -->
+  <section class="page" id="p9">
+    <div class="sec">
+      <div class="sech"><h2>Calidad de datos y trazabilidad</h2><p>Cómo se construyeron las métricas de este dashboard</p></div>
+      <div id="quality"></div>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<script>
+var DATA={"D":{"marca":[],"sede":[],"programa":[],"tipoProg":[],"periodo":[],"tipo":[],"anio":[],"cond":[],"modCiclo":[],"modCurso":[],"curso":[],"docente":[],"cat":[],"carrera":[],"secAl":[],"secCar":[],"periodoOrden":[]},"C":{"marca":[],"sede":[],"programa":[],"tipoProg":[],"periodo":[],"tipo":[],"anio":[],"cond":[],"modCiclo":[],"modCurso":[],"curso":[],"docente":[],"cat":[],"seccs":[],"user":[],"se":[],"hr":[]},"meta":{"nUnidades":0,"nSecciones":0,"nDocentes":0},"empty":true};
+</script>
+<script>
+/* ================= CARGA DOCENTE MULTIMARCA — motor del dashboard ================= */
+Chart.register(ChartDataLabels);
+Chart.defaults.font.family = "'Archivo', system-ui, sans-serif";
+Chart.defaults.font.size = 10.5;
+Chart.defaults.color = '#3D434D';
+Chart.defaults.plugins.datalabels.display = false;
+Chart.defaults.animation.duration = 320;
+Chart.defaults.maintainAspectRatio = false;
+
+var D = DATA.D, C = DATA.C, META = DATA.meta, N = C.marca.length;
+
+/* ---- colores ---- */
+var BRAND = { 'ZEGEL': '#E5591D', 'IDAT': '#EC8FCA', 'CORRIENTE ALTERNA': '#111111' };
+var PAL = ['#2F5DFF', '#E5591D', '#0E9F6E', '#EC8FCA', '#7B61FF', '#F59E0B', '#06B6D4', '#EF4444', '#84CC16', '#8B5CF6', '#14B8A6', '#F97316'];
+function brandColor(n) { return BRAND[n] || PAL[0]; }
+function palAt(i) { return PAL[i % PAL.length]; }
+function modColor(m) { return m === 'VIRTUAL' ? '#2F5DFF' : m === 'PRESENCIAL' ? '#E5591D' : '#0E9F6E'; }
+function tipoColor(t) { return t === 'Periodo Troncal' ? '#0E9F6E' : '#F59E0B'; }
+
+/* ---- formato ---- */
+function fInt(v) { return Math.round(v).toLocaleString('es-PE'); }
+function fH(v) { return v >= 100000 ? (v / 1000).toFixed(0) + 'k' : v >= 10000 ? (v / 1000).toFixed(1) + 'k' : fInt(v); }
+function f1(v) { return (Math.round(v * 10) / 10).toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+/* Horas en formato H:MM (22.5 -> 22:30). Los minutos se redondean al minuto más cercano;
+   si el redondeo llega a 60 se sube una hora, para no mostrar nunca "22:60". */
+function fHM(v) {
+  var neg = v < 0; v = Math.abs(v || 0);
+  var h = Math.floor(v), m = Math.round((v - h) * 60);
+  if (m === 60) { h++; m = 0; }
+  return (neg ? '-' : '') + h.toLocaleString('es-PE') + ':' + (m < 10 ? '0' : '') + m;
+}
+function fPct(v) { return (v >= 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'; }
+function cls(v) { return v > 0.05 ? 'up' : v < -0.05 ? 'down' : 'flat'; }
+function arrow(v) { return v > 0.05 ? '▲' : v < -0.05 ? '▼' : '■'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function titleCase(s) {
+  return String(s).toLowerCase().replace(/(^|[\s\-\/\(])([a-záéíóúñ])/g, function (m, a, b) { return a + b.toUpperCase(); });
+}
+function pillMarca(m) {
+  var k = m === 'ZEGEL' ? 'p-zegel' : m === 'IDAT' ? 'p-idat' : 'p-ca';
+  return '<span class="pill ' + k + '">' + esc(titleCase(m)) + '</span>';
+}
+
+/* ================= FILTROS ================= */
+var FDEF = [
+  { k: 'anio', lab: 'Año académico', col: 'anio', dic: 'anio', open: true },
+  { k: 'periodo', lab: 'Periodo académico', col: 'periodo', dic: 'periodo' },
+  { k: 'tipo', lab: 'Tipo de periodo', col: 'tipo', dic: 'tipo', open: true },
+  { k: 'cond', lab: 'Condición del periodo', col: 'cond', dic: 'cond' },
+  { k: 'marca', lab: 'Marca', col: 'marca', dic: 'marca', open: true },
+  { k: 'tipoProg', lab: 'Tipo de programa', col: 'tipoProg', dic: 'tipoProg' },
+  { k: 'sede', lab: 'Sede', col: 'sede', dic: 'sede' },
+  { k: 'modCiclo', lab: 'Modalidad de ciclo', col: 'modCiclo', dic: 'modCiclo' },
+  { k: 'modCurso', lab: 'Modalidad de curso', col: 'modCurso', dic: 'modCurso' },
+  { k: 'programa', lab: 'Programa', col: 'programa', dic: 'programa' },
+  { k: 'carrera', lab: 'Carrera', col: 'seccs', dic: 'carrera', viaSec: true },
+  { k: 'cat', lab: 'Categoría docente', col: 'cat', dic: 'cat' },
+  { k: 'docente', lab: 'Docente', col: 'docente', dic: 'docente' },
+  { k: 'curso', lab: 'Curso', col: 'curso', dic: 'curso' }
+];
+var F = {};
+FDEF.forEach(function (f) { F[f.k] = {}; });
+
+function activeCount(k) { var n = 0, o = F[k]; for (var x in o) if (o[x]) n++; return n; }
+
+/* orden de periodos */
+var PORD = {};
+(D.periodoOrden || []).forEach(function (pi, i) { PORD[pi] = i; });
+function perSort(a, b) { return (PORD[D.periodo.indexOf(a)] === undefined ? 999 : PORD[D.periodo.indexOf(a)]) - (PORD[D.periodo.indexOf(b)] === undefined ? 999 : PORD[D.periodo.indexOf(b)]); }
+var PERIODOS_ORD = (D.periodoOrden || []).map(function (i) { return D.periodo[i]; });
+
+/* ---- filtrado ---- */
+function passRow(i, skip) {
+  for (var j = 0; j < FDEF.length; j++) {
+    var f = FDEF[j];
+    if (f.k === skip) continue;
+    var sel = F[f.k], any = false;
+    for (var x in sel) { if (sel[x]) { any = true; break; } }
+    if (!any) continue;
+    if (f.viaSec) {
+      var arr = C.seccs[i], hit = false;
+      for (var a = 0; a < arr.length; a++) { if (sel[D.secCar[arr[a]]]) { hit = true; break; } }
+      if (!hit) return false;
+    } else if (f.multi) {
+      var arr = C[f.col][i], hit = false;
+      for (var a = 0; a < arr.length; a++) { if (sel[arr[a]]) { hit = true; break; } }
+      if (!hit) return false;
+    } else {
+      if (!sel[C[f.col][i]]) return false;
+    }
+  }
+  return true;
+}
+function filterIdx(skip) {
+  var out = [];
+  for (var i = 0; i < N; i++) if (passRow(i, skip)) out.push(i);
+  return out;
+}
+
+/* ================= AGREGACIÓN ================= */
+/* Con el filtro de Carrera activo, las métricas de sección/alumnos se limitan
+   a las secciones de las carreras seleccionadas (la carrera es parte de la clave). */
+function carrFilterOn() { for (var x in F.carrera) if (F.carrera[x]) return true; return false; }
+function secKeepFn() {
+  if (!carrFilterOn()) return null;
+  var sel = F.carrera;
+  return function (sec) { return !!sel[D.secCar[sec]]; };
+}
+function metrics(idx) {
+  var kp = secKeepFn();
+  var hr = 0, se = 0;
+  var u = {}, cu = {}, sc = {}, ma = {}, sd = {}, pe = {}, mc = {}, mk = {}, pr = {}, ca = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t];
+    hr += C.hr[i]; se += C.se[i];
+    u[C.user[i]] = 1; cu[C.curso[i]] = 1; ma[C.marca[i]] = 1;
+    sd[C.sede[i]] = 1; pe[C.periodo[i]] = 1; mc[C.modCiclo[i]] = 1; mk[C.modCurso[i]] = 1;
+    pr[C.programa[i]] = 1;
+    var arr = C.seccs[i]; for (var a = 0; a < arr.length; a++) { if (kp && !kp(arr[a])) continue; sc[arr[a]] = 1; ca[D.secCar[arr[a]]] = 1; }
+  }
+  var al = 0, nsec = 0;
+  for (var k in sc) { var v = D.secAl[k]; if (v > 0) { nsec++; al += v; } }
+  function nk(o) { var n = 0; for (var x in o) n++; return n; }
+  return {
+    horas: hr / 100, alumnos: al, sesiones: se, unidades: idx.length,
+    docentes: nk(u), cursos: nk(cu), secciones: nsec, seccionesConAl: nsec, marcas: nk(ma), sedes: nk(sd),
+    periodos: nk(pe), modCiclos: nk(mc), modCursos: nk(mk), programas: nk(pr), carreras: nk(ca)
+  };
+}
+
+/* agrupa por una columna simple y devuelve array ordenado */
+/* Las secciones con mediana de Alumnos = 0 quedan fuera del conteo y del análisis por completo (regla de negocio). */
+function secStats(sc) {
+  var al = 0, n = 0;
+  for (var k in sc) { var v = D.secAl[k]; if (v > 0) { n++; al += v; } }
+  return { al: al, n: n, nz: n };
+}
+function groupBy(idx, col, dic) {
+  var kp = secKeepFn();
+  var m = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t], k = C[col][i];
+    var o = m[k]; if (!o) { o = m[k] = { key: k, name: D[dic][k], hr: 0, se: 0, n: 0, u: {}, cu: {}, sc: {} }; }
+    o.hr += C.hr[i]; o.se += C.se[i]; o.n++;
+    o.u[C.user[i]] = 1; o.cu[C.curso[i]] = 1;
+    var arr = C.seccs[i]; for (var a = 0; a < arr.length; a++) { if (kp && !kp(arr[a])) continue; o.sc[arr[a]] = 1; }
+  }
+  var out = [];
+  for (var k in m) {
+    var o = m[k], ss = secStats(o.sc);
+    out.push({ key: +k, name: o.name, horas: o.hr / 100, alumnos: ss.al, sesiones: o.se, unidades: o.n, docentes: Object.keys(o.u).length, cursos: Object.keys(o.cu).length, secciones: ss.n, seccionesConAl: ss.nz });
+  }
+  return out;
+}
+/* agrupa por dos columnas -> {a:{b:horas}} */
+function cross(idx, colA, colB, metric) {
+  var kp = secKeepFn();
+  var m = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t], a = C[colA][i], b = C[colB][i];
+    if (!m[a]) m[a] = {};
+    if (metric === 'secc') { if (!m[a]['_s' + b]) m[a]['_s' + b] = {}; var sa = C.seccs[i]; for (var q = 0; q < sa.length; q++) { if (kp && !kp(sa[q])) continue; if (D.secAl[sa[q]] > 0) m[a]['_s' + b][sa[q]] = 1; } }
+    else m[a][b] = (m[a][b] || 0) + C.hr[i];
+  }
+  if (metric === 'secc') {
+    var o2 = {};
+    for (var a in m) { o2[a] = {}; for (var kk in m[a]) o2[a][kk.slice(2)] = Object.keys(m[a][kk]).length; }
+    return o2;
+  }
+  if (metric !== 'al') { for (var a in m) for (var b in m[a]) m[a][b] /= 100; }
+  return m;
+}
+/* años presentes ordenados */
+function yearsOf(idx) {
+  var s = {}; for (var t = 0; t < idx.length; t++) s[C.anio[idx[t]]] = 1;
+  return Object.keys(s).map(function (k) { return { key: +k, name: D.anio[k] }; }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+}
+
+/* ================= UI FILTROS ================= */
+function buildFilters() {
+  var html = '';
+  FDEF.forEach(function (f) {
+    html += '<div class="fg' + (f.open ? ' open' : '') + '" data-k="' + f.k + '">' +
+      '<div class="fh"><span class="chev">▶</span><span class="cap">' + f.lab + '</span><span class="badge" id="bd_' + f.k + '">Todo</span></div>' +
+      '<div class="fbody">' +
+      (D[f.dic].length > 8 ? '<input class="fsearch" placeholder="Buscar…" data-k="' + f.k + '">' : '') +
+      '<div class="facts"><button data-act="all" data-k="' + f.k + '">Todos</button><button data-act="none" data-k="' + f.k + '">Borrar</button></div>' +
+      '<div class="flist" id="fl_' + f.k + '"></div></div></div>';
+  });
+  document.getElementById('filters').innerHTML = html;
+
+  document.querySelectorAll('.fh').forEach(function (h) {
+    h.onclick = function () { h.parentNode.classList.toggle('open'); };
+  });
+  document.querySelectorAll('.fsearch').forEach(function (s) {
+    s.onclick = function (e) { e.stopPropagation(); };
+    s.oninput = function () { renderOptions(s.dataset.k, s.value); };
+  });
+  document.querySelectorAll('.facts button').forEach(function (b) {
+    b.onclick = function (e) {
+      e.stopPropagation();
+      var k = b.dataset.k, f = FDEF.filter(function (x) { return x.k === k; })[0];
+      F[k] = {};
+      if (b.dataset.act === 'none') {
+        var s = document.querySelector('.fsearch[data-k="' + k + '"]');
+        if (s) s.value = '';
+      }
+      render();
+    };
+  });
+  FDEF.forEach(function (f) { renderOptions(f.k, ''); });
+}
+
+/* opciones con conteo contextual (cross-filter) */
+function renderOptions(k, q) {
+  var f = FDEF.filter(function (x) { return x.k === k; })[0];
+  var idx = filterIdx(k);
+  var cnt = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t];
+    if (f.viaSec) { var arr = C.seccs[i], seen = {}; for (var a = 0; a < arr.length; a++) { var ck = D.secCar[arr[a]]; if (!seen[ck]) { seen[ck] = 1; cnt[ck] = (cnt[ck] || 0) + 1; } } }
+    else if (f.multi) { var arr = C[f.col][i]; for (var a = 0; a < arr.length; a++) cnt[arr[a]] = (cnt[arr[a]] || 0) + 1; }
+    else cnt[C[f.col][i]] = (cnt[C[f.col][i]] || 0) + 1;
+  }
+  var items = D[f.dic].map(function (nm, i) { return { i: i, nm: nm, c: cnt[i] || 0 }; });
+  if (k === 'periodo') items.sort(function (a, b) { return (PORD[a.i] === undefined ? 999 : PORD[a.i]) - (PORD[b.i] === undefined ? 999 : PORD[b.i]); });
+  else if (k === 'anio' || k === 'tipo') items.sort(function (a, b) { return a.nm < b.nm ? -1 : 1; });
+  else items.sort(function (a, b) { return b.c - a.c || (a.nm < b.nm ? -1 : 1); });
+  if (q) { var lq = q.toLowerCase(); items = items.filter(function (x) { return x.nm.toLowerCase().indexOf(lq) >= 0; }); }
+  var lim = items.slice(0, 400);
+  var html = lim.map(function (x) {
+    return '<label class="fopt"><input type="checkbox" data-k="' + k + '" data-i="' + x.i + '"' + (F[k][x.i] ? ' checked' : '') + (x.c === 0 && !F[k][x.i] ? ' disabled' : '') + '>' +
+      '<span title="' + esc(x.nm) + '">' + esc(k === 'docente' || k === 'curso' || k === 'carrera' || k === 'sede' ? titleCase(x.nm) : x.nm) + '</span><span class="cnt">' + fInt(x.c) + '</span></label>';
+  }).join('');
+  if (items.length > 400) html += '<div style="font-size:10px;color:#6B7382;padding:6px 5px">' + fInt(items.length - 400) + ' más — usa el buscador</div>';
+  if (!items.length) html = '<div style="font-size:10.5px;color:#6B7382;padding:8px 5px">Sin coincidencias</div>';
+  var el = document.getElementById('fl_' + k);
+  el.innerHTML = html;
+  el.querySelectorAll('input').forEach(function (cb) {
+    cb.onchange = function () {
+      var kk = cb.dataset.k, ii = +cb.dataset.i;
+      if (cb.checked) F[kk][ii] = 1; else delete F[kk][ii];
+      render();
+    };
+  });
+  var n = activeCount(k), bd = document.getElementById('bd_' + k);
+  bd.textContent = n ? n : 'Todo';
+  bd.className = 'badge' + (n ? ' on' : '');
+}
+
+/* chips */
+function renderChips() {
+  var html = '', any = false;
+  FDEF.forEach(function (f) {
+    var sel = Object.keys(F[f.k]).filter(function (x) { return F[f.k][x]; });
+    if (!sel.length) return;
+    any = true;
+    var names = sel.map(function (i) { return D[f.dic][i]; });
+    var txt = names.length <= 3 ? names.map(function (n) { return f.k === 'docente' || f.k === 'curso' || f.k === 'carrera' || f.k === 'sede' ? titleCase(n) : n; }).join(', ') : names.length + ' seleccionados';
+    html += '<span class="chip">' + f.lab + ': <b>' + esc(txt) + '</b><span class="x" data-clr="' + f.k + '">×</span></span>';
+  });
+  if (!any) html = '<span class="chip empty">Sin filtros — mostrando el universo completo de la data</span>';
+  html += '<span style="margin-left:auto;font-size:9.5px;color:#8A93A2;white-space:nowrap">Clic en un gráfico o su leyenda filtra · Ctrl+clic: selección múltiple · clic de nuevo: suelta</span>';
+  var c = document.getElementById('chips');
+  c.innerHTML = html;
+  c.querySelectorAll('.x').forEach(function (x) { x.onclick = function () { F[x.dataset.clr] = {}; render(); }; });
+}
+
+/* ================= CHARTS ================= */
+/* CLICK[id] = {idx:'dim', names:[...], ds:'dim', dsNames:[...]}
+   Clic en un elemento -> filtra esa categoría (reemplaza la selección de esa dimensión).
+   Ctrl+clic (o Cmd) -> agrega/quita de la selección múltiple.
+   Clic sobre la única categoría ya seleccionada -> suelta el filtro.
+   Clic en la leyenda -> filtra por la serie (misma lógica). */
+var CH = {}, CLICK = {};
+function toggleF(fk, name, ctrl) {
+  var fd = null; for (var j = 0; j < FDEF.length; j++) if (FDEF[j].k === fk) fd = FDEF[j];
+  if (!fd || name === undefined || name === null) return;
+  var i = D[fd.dic].indexOf(name); if (i < 0) return;
+  var sel = F[fk];
+  if (ctrl) { if (sel[i]) delete sel[i]; else sel[i] = 1; }
+  else {
+    var keys = Object.keys(sel).filter(function (k) { return sel[k]; });
+    if (keys.length === 1 && +keys[0] === i) { F[fk] = {}; }
+    else { F[fk] = {}; F[fk][i] = 1; }
+  }
+}
+function chart(id, cfg) {
+  if (CH[id]) CH[id].destroy();
+  var el = document.getElementById(id);
+  if (!el) return;
+  var ck = CLICK[id];
+  if (ck) {
+    cfg.options = cfg.options || {};
+    cfg.options.onClick = function (evt, els) {
+      if (!els.length) return;
+      var e = els[0], ctrl = evt.native && (evt.native.ctrlKey || evt.native.metaKey);
+      var hit = false;
+      if (ck.idx && ck.names && ck.names[e.index] !== undefined) { toggleF(ck.idx, ck.names[e.index], ctrl); hit = true; }
+      if (ck.ds && ck.dsNames && ck.dsNames[e.datasetIndex] !== undefined) { toggleF(ck.ds, ck.dsNames[e.datasetIndex], ctrl); hit = true; }
+      if (hit) render();
+    };
+    cfg.options.onHover = function (evt, els) {
+      if (evt.native && evt.native.target) evt.native.target.style.cursor = els.length ? 'pointer' : 'default';
+    };
+    if (ck.ds && ck.dsNames) {
+      cfg.options.plugins = cfg.options.plugins || {};
+      var lg = cfg.options.plugins.legend = cfg.options.plugins.legend || {};
+      lg.onClick = function (e, item) {
+        var ctrl = e.native && (e.native.ctrlKey || e.native.metaKey);
+        toggleF(ck.ds, ck.dsNames[item.datasetIndex], ctrl); render();
+      };
+    }
+  }
+  CH[id] = new Chart(el.getContext('2d'), cfg);
+}
+var GRID = { color: '#EDEFF3', drawTicks: false };
+function axH(fmt) { return { grid: GRID, border: { display: false }, ticks: { callback: function (v) { return fH(v); }, font: { size: 10 } } }; }
+function axCat(max) { return { grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, autoSkip: false, callback: function (v) { var s = this.getLabelForValue(v); return s.length > (max || 16) ? s.slice(0, (max || 16) - 1) + '…' : s; } } }; }
+var TT = { backgroundColor: '#14161A', padding: 9, cornerRadius: 6, titleFont: { size: 11, weight: '700' }, bodyFont: { size: 11 }, displayColors: true, boxWidth: 8, boxHeight: 8, boxPadding: 3 };
+
+/* ================= RENDER ================= */
+var PAGE = 'p1';
+var TABS = [['p1', 'Resumen ejecutivo'], ['p2', 'Multimarca'], ['p3', 'Años y periodos'], ['p4', 'Sedes'], ['p5', 'Modalidad'], ['p6', 'Programas'], ['p7', 'Docentes'], ['p8', 'Cursos']];
+/* La página de Calidad de datos (p9) queda oculta para el usuario final por pedido del negocio; el código se conserva por trazabilidad. */
+function buildTabs() {
+  document.getElementById('tabs').innerHTML = TABS.map(function (t) {
+    return '<button class="tab' + (t[0] === PAGE ? ' on' : '') + '" data-p="' + t[0] + '">' + t[1] + '</button>';
+  }).join('');
+  document.querySelectorAll('.tab').forEach(function (b) {
+    b.onclick = function () {
+      PAGE = b.dataset.p;
+      document.querySelectorAll('.tab').forEach(function (x) { x.classList.toggle('on', x.dataset.p === PAGE); });
+      document.querySelectorAll('.page').forEach(function (x) { x.classList.toggle('on', x.id === PAGE); });
+      document.getElementById('main').scrollTop = 0;
+      render();
+    };
+  });
+}
+
+function render() {
+  var empty = !C.marca || C.marca.length === 0;
+  document.getElementById('emptyState').classList.toggle('hide', !empty);
+  document.getElementById('pages').classList.toggle('hide', empty);
+  if (empty) {
+    renderChips();
+    return;
+  }
+  FDEF.forEach(function (f) {
+    var s = document.querySelector('.fsearch[data-k="' + f.k + '"]');
+    renderOptions(f.k, s ? s.value : '');
+  });
+  renderChips();
+  var idx = filterIdx(null);
+  var M = metrics(idx);
+  if (PAGE === 'p1') p1(idx, M);
+  if (PAGE === 'p2') p2(idx, M);
+  if (PAGE === 'p3') p3(idx, M);
+  if (PAGE === 'p4') p4(idx, M);
+  if (PAGE === 'p5') p5(idx, M);
+  if (PAGE === 'p6') p6(idx, M);
+  if (PAGE === 'p7') p7(idx, M);
+  if (PAGE === 'p8') p8(idx, M);
+  if (PAGE === 'p9') p9(idx, M);
+}
+
+function kpiHtml(list) {
+  return list.map(function (k, i) {
+    return '<div class="kpi k' + ((i % 5) + 1) + '"><div class="lab">' + k[0] + '</div><div class="val">' + k[1] + '</div><div class="foot">' + (k[2] || '') + '</div></div>';
+  }).join('');
+}
+function dlHtml(list) {
+  return list.map(function (k) { return '<div class="dl"><div class="lab">' + k[0] + '</div><div class="val">' + k[1] + '</div></div>'; }).join('');
+}
+
+/* ---------- comparativo de años reutilizable ---------- */
+function yearCompare(idx) {
+  var ys = yearsOf(idx);
+  var rows = ys.map(function (y) {
+    var sub = idx.filter(function (i) { return C.anio[i] === y.key; });
+    var m = metrics(sub); m.anio = y.name; return m;
+  });
+  return rows;
+}
+function yearTable(rows, id) {
+  if (rows.length === 0) { document.getElementById(id).innerHTML = '<tbody><tr><td class="empty">Sin datos en la selección</td></tr></tbody>'; return; }
+  var cols = [['docentes', 'Docentes'], ['horas', 'Horas sem.'], ['cursos', 'Cursos'], ['secciones', 'Secciones'], ['alumnos', 'Alumnos'], ['sesiones', 'Sesiones']];
+  var h = '<thead><tr><th>Métrica</th>' + rows.map(function (r) { return '<th class="n">' + r.anio + '</th>'; }).join('');
+  if (rows.length >= 2) h += '<th class="n">Variación</th><th class="n">Var. %</th>';
+  h += '</tr></thead><tbody>';
+  cols.forEach(function (c) {
+    h += '<tr><td style="font-weight:600">' + c[1] + '</td>';
+    rows.forEach(function (r) { h += '<td class="n">' + (c[0] === 'horas' ? fHM(r[c[0]]) : fInt(r[c[0]])) + '</td>'; });
+    if (rows.length >= 2) {
+      var a = rows[rows.length - 2][c[0]], b = rows[rows.length - 1][c[0]];
+      var d = b - a, p = a ? (b / a - 1) * 100 : 0;
+      h += '<td class="n ' + cls(d) + '">' + (d >= 0 ? '+' : '') + (c[0] === 'horas' ? fHM(d) : fInt(d)) + '</td>' +
+        '<td class="n ' + cls(p) + '">' + arrow(p) + ' ' + fPct(p) + '</td>';
+    }
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  document.getElementById(id).innerHTML = h;
+}
+
+/* ================= PÁGINA 1 ================= */
+function p1(idx, M) {
+  document.getElementById('kpis').innerHTML = kpiHtml([
+    ['Docentes activos', fInt(M.docentes), 'usuarios distintos'],
+    ['Horas semanales', fHM(M.horas), 'suma de bloques del horario · h:min'],
+    ['Cursos', fInt(M.cursos), 'cursos distintos'],
+    ['Secciones', fInt(M.secciones), 'sede × programa × carrera × periodo × sección, con alumnos > 0'],
+    ['Alumnos', fH(M.alumnos), 'suma de alumnos por sección']
+  ]);
+  document.getElementById('cover').innerHTML = dlHtml([
+    ['Marcas', fInt(M.marcas)], ['Sedes', fInt(M.sedes)], ['Modalidades de ciclo', fInt(M.modCiclos)],
+    ['Periodos activos', fInt(M.periodos)], ['Carreras atendidas', fInt(M.carreras)]
+  ]);
+
+  /* dona marca */
+  var gm = groupBy(idx, 'marca', 'marca').sort(function (a, b) { return b.horas - a.horas; });
+  CLICK.c_marcaDona={idx:'marca',names:gm.map(function(x){return x.name;})};
+  chart('c_marcaDona', {
+    type: 'doughnut',
+    data: {
+      labels: gm.map(function (x) { return titleCase(x.name); }),
+      datasets: [{ data: gm.map(function (x) { return x.horas; }), backgroundColor: gm.map(function (x) { return brandColor(x.name); }), borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      cutout: '58%',
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 11, font: { size: 11 } } },
+        datalabels: {
+          display: true, color: '#fff', font: { size: 11, weight: '800' },
+          formatter: function (v, c) { var t = c.dataset.data.reduce(function (a, b) { return a + b; }, 0); return t ? (v / t * 100).toFixed(1) + '%' : ''; }
+        },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return fHM(c.parsed) + ' h'; } } })
+      }
+    }
+  });
+
+  /* evolución por periodo */
+  var gp = groupBy(idx, 'periodo', 'periodo').sort(function (a, b) { return (PORD[a.key] === undefined ? 999 : PORD[a.key]) - (PORD[b.key] === undefined ? 999 : PORD[b.key]); });
+  CLICK.c_evo={idx:'periodo',names:gp.map(function(x){return x.name;})};
+  chart('c_evo', {
+    type: 'bar',
+    data: {
+      labels: gp.map(function (x) { return x.name; }),
+      datasets: [{
+        type: 'bar', label: 'Horas semanales', data: gp.map(function (x) { return x.horas; }),
+        backgroundColor: gp.map(function (x) { return tipoColor(D.tipo[C.tipo[idx.filter(function (i) { return C.periodo[i] === x.key; })[0]]]); }),
+        borderRadius: 3, order: 2
+      }, {
+        type: 'line', label: 'Docentes', data: gp.map(function (x) { return x.docentes; }), yAxisID: 'y2',
+        borderColor: '#14161A', borderWidth: 1.6, pointRadius: 2.2, pointBackgroundColor: '#14161A', tension: .3, order: 1
+      }]
+    },
+    options: {
+      scales: {
+        x: axCat(9), y: axH(),
+        y2: { position: 'right', grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10, font: { size: 10.5 } } },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fInt(c.parsed.y); } } })
+      }
+    }
+  });
+
+  /* comparativo años */
+  var yr = yearCompare(idx);
+  yearTable(yr, 't_anios');
+
+  /* marca x año */
+  var ys = yearsOf(idx);
+  CLICK.c_marcaAnio={idx:'anio',names:ys.map(function(y){return y.name;}),ds:'marca',dsNames:gm.map(function(m){return m.name;})};
+  chart('c_marcaAnio', {
+    type: 'bar',
+    data: {
+      labels: ys.map(function (y) { return y.name; }),
+      datasets: gm.map(function (m) {
+        return {
+          label: titleCase(m.name), backgroundColor: brandColor(m.name), borderRadius: 3,
+          data: ys.map(function (y) {
+            var s = idx.filter(function (i) { return C.anio[i] === y.key && C.marca[i] === m.key; });
+            var h = 0; for (var t = 0; t < s.length; t++) h += C.hr[s[t]];
+            return h / 100;
+          })
+        };
+      })
+    },
+    options: {
+      scales: { x: { grid: { display: false }, border: { display: false } }, y: axH() },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10, font: { size: 10.5 } } },
+        datalabels: { display: function (c) { return c.dataset.data[c.dataIndex] > 0; }, anchor: 'end', align: 'end', offset: -1, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: fH },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fHM(c.parsed.y) + ' h'; } } })
+      }
+    }
+  });
+
+  /* insights */
+  var ins = [];
+  if (gm.length) {
+    var lead = gm[0], tot = gm.reduce(function (a, b) { return a + b.horas; }, 0);
+    ins.push(['o', 'Marca con mayor carga', titleCase(lead.name) + ' · ' + f1(tot ? lead.horas / tot * 100 : 0) + '% de las horas',
+      fHM(lead.horas) + ' h/semana, ' + fInt(lead.docentes) + ' docentes y ' + fInt(lead.secciones) + ' secciones.']);
+  }
+  var gs = groupBy(idx, 'sede', 'sede').sort(function (a, b) { return b.horas - a.horas; });
+  if (gs.length) {
+    var st = gs.reduce(function (a, b) { return a + b.horas; }, 0);
+    ins.push(['', 'Sede con mayor carga', titleCase(gs[0].name) + ' · ' + f1(st ? gs[0].horas / st * 100 : 0) + '%',
+      fHM(gs[0].horas) + ' h y ' + fInt(gs[0].secciones) + ' secciones sobre ' + gs.length + ' sedes activas.']);
+  }
+  var gmc = groupBy(idx, 'modCiclo', 'modCiclo').sort(function (a, b) { return b.secciones - a.secciones; });
+  if (gmc.length) {
+    var mt = gmc.reduce(function (a, b) { return a + b.secciones; }, 0);
+    ins.push(['', 'Modalidad de ciclo predominante', titleCase(gmc[0].name) + ' · ' + f1(mt ? gmc[0].secciones / mt * 100 : 0) + '% de secciones',
+      fInt(gmc[0].secciones) + ' de ' + fInt(mt) + ' secciones de la selección.']);
+  }
+  var gt = groupBy(idx, 'tipo', 'tipo').sort(function (a, b) { return b.horas - a.horas; });
+  if (gt.length) {
+    var tt = gt.reduce(function (a, b) { return a + b.horas; }, 0);
+    ins.push(['', 'Peso del periodo troncal', (gt[0].name === 'Periodo Troncal' ? f1(tt ? gt[0].horas / tt * 100 : 0) : f1(tt ? (tt - gt[0].horas) / tt * 100 : 0)) + '% de las horas',
+      'Los periodos no troncales aportan ' + fHM(gt.length > 1 ? (gt[0].name === 'Periodo Troncal' ? gt[1].horas : gt[0].horas) : 0) + ' h.']);
+  }
+  if (gp.length) {
+    var top = gp.slice().sort(function (a, b) { return b.horas - a.horas; })[0];
+    ins.push(['', 'Periodo con mayor carga', top.name + ' · ' + fHM(top.horas) + ' h',
+      fInt(top.docentes) + ' docentes y ' + fInt(top.secciones) + ' secciones en ese periodo.']);
+  }
+  if (yr.length >= 2) {
+    var a = yr[yr.length - 2], b = yr[yr.length - 1];
+    var vh = a.horas ? (b.horas / a.horas - 1) * 100 : 0;
+    ins.push([vh >= 0 ? 'g' : 'r', 'Evolución ' + b.anio + ' vs ' + a.anio, arrow(vh) + ' ' + fPct(vh) + ' en horas',
+      'Docentes ' + fPct(a.docentes ? (b.docentes / a.docentes - 1) * 100 : 0) + ', secciones ' + fPct(a.secciones ? (b.secciones / a.secciones - 1) * 100 : 0) + '. Revisar la nota de comparabilidad en Años y periodos.']);
+  }
+  /* concentración docente */
+  var dh = {}; for (var t = 0; t < idx.length; t++) { dh[C.user[idx[t]]] = (dh[C.user[idx[t]]] || 0) + C.hr[idx[t]]; }
+  var vals = Object.keys(dh).map(function (k) { return dh[k]; }).sort(function (a, b) { return b - a; });
+  if (vals.length > 9) {
+    var totd = vals.reduce(function (a, b) { return a + b; }, 0), n20 = Math.floor(vals.length * .2), c20 = 0;
+    for (var i = 0; i < n20; i++) c20 += vals[i];
+    ins.push(['', 'Concentración de la carga', 'El 20% de docentes concentra ' + f1(totd ? c20 / totd * 100 : 0) + '%',
+      fInt(n20) + ' de ' + fInt(vals.length) + ' docentes acumulan ' + fInt(c20 / 100) + ' h.']);
+  }
+  var gc = groupBy(idx, 'curso', 'curso').sort(function (a, b) { return b.secciones - a.secciones; });
+  if (gc.length) {
+    ins.push(['', 'Curso con mayor despliegue', titleCase(gc[0].name),
+      fInt(gc[0].secciones) + ' secciones, ' + fInt(gc[0].alumnos) + ' alumnos y ' + fInt(gc[0].docentes) + ' docentes asignados.']);
+  }
+  var gcat = groupBy(idx, 'cat', 'cat').sort(function (a, b) { return b.horas - a.horas; });
+  if (gcat.length) {
+    var ct = gcat.reduce(function (a, b) { return a + b.horas; }, 0);
+    ins.push(['', 'Estructura de planta docente', titleCase(gcat[0].name) + ' · ' + f1(ct ? gcat[0].horas / ct * 100 : 0) + '% de horas',
+      fInt(gcat[0].docentes) + ' docentes en esta categoría.']);
+  }
+  document.getElementById('insights').innerHTML = ins.map(function (x) {
+    return '<div class="ins ' + x[0] + '"><div class="t">' + x[1] + '</div><div class="b">' + esc(x[2]) + '</div><div class="d">' + esc(x[3]) + '</div></div>';
+  }).join('') || '<div class="empty">Sin datos en la selección</div>';
+
+  /* recomendaciones dinámicas */
+  var recs = [];
+  if (vals.length > 9) {
+    var totd2 = vals.reduce(function (a, b) { return a + b; }, 0), n2 = Math.floor(vals.length * .2), c2 = 0;
+    for (var i = 0; i < n2; i++) c2 += vals[i];
+    var pc = totd2 ? c2 / totd2 * 100 : 0;
+    if (pc > 40) recs.push(['a', 'Riesgo de concentración en pocos docentes',
+      'El 20% de los docentes (' + fInt(n2) + ' de ' + fInt(vals.length) + ') concentra ' + f1(pc) + '% de las horas estimadas.',
+      'Alta dependencia operativa: la salida o baja de un grupo reducido compromete la programación de varias secciones simultáneas.',
+      'Definir un umbral máximo de horas por docente y un plan de sustitución para los docentes del primer decil. Revisar la página Docentes para el listado nominal.']);
+  }
+  if (gs.length > 1) {
+    var stt = gs.reduce(function (a, b) { return a + b.horas; }, 0), p0 = stt ? gs[0].horas / stt * 100 : 0;
+    if (p0 > 45) recs.push(['a', 'Concentración de carga en una sola sede',
+      titleCase(gs[0].name) + ' concentra ' + f1(p0) + '% de las horas (' + fHM(gs[0].horas) + ' h) frente a ' + (gs.length - 1) + ' sedes restantes.',
+      'La capacidad instalada y el soporte de supervisión quedan desbalanceados respecto de la red presencial.',
+      'Dimensionar la supervisión docente en proporción a la carga real y no al número de sedes. Evaluar si la sede virtual requiere un modelo de acompañamiento propio.']);
+  }
+  if (yr.length >= 2) {
+    var ya = yr[yr.length - 2], yb = yr[yr.length - 1];
+    var vd = ya.docentes ? (yb.docentes / ya.docentes - 1) * 100 : 0, vs = ya.secciones ? (yb.secciones / ya.secciones - 1) * 100 : 0;
+    if (Math.abs(vd - vs) > 8) recs.push(['m', 'Desalineación entre planta docente y secciones',
+      'Entre ' + ya.anio + ' y ' + yb.anio + ' los docentes varían ' + fPct(vd) + ' mientras las secciones varían ' + fPct(vs) + '.',
+      'La carga media por docente se está moviendo sin decisión explícita, lo que afecta calidad de dictado y costos.',
+      'Fijar un ratio objetivo de secciones por docente por marca y monitorearlo al cierre de cada periodo troncal.']);
+  }
+  var gtt = groupBy(idx, 'tipo', 'tipo');
+  var nt = gtt.filter(function (x) { return x.name === 'Periodo No Troncal'; })[0];
+  var trn = gtt.filter(function (x) { return x.name === 'Periodo Troncal'; })[0];
+  if (nt && trn) {
+    var pnt = (nt.horas + trn.horas) ? nt.horas / (nt.horas + trn.horas) * 100 : 0;
+    recs.push([pnt > 30 ? 'm' : 'b', 'Peso de los periodos no troncales',
+      'Los periodos no troncales representan ' + f1(pnt) + '% de las horas (' + fHM(nt.horas) + ' h) y ' + fInt(nt.secciones) + ' secciones en ' + fInt(nt.docentes) + ' docentes.',
+      'La programación fuera del calendario troncal exige supervisión y logística en ventanas distintas al ciclo regular.',
+      'Reportar troncal y no troncal como líneas separadas en el tablero de Gerencia; consolidarlas oculta el esfuerzo operativo real.']);
+  }
+  var gcu = groupBy(idx, 'curso', 'curso').sort(function (a, b) { return b.secciones - a.secciones; });
+  if (gcu.length > 4) {
+    var tsec = gcu.reduce(function (a, b) { return a + b.secciones; }, 0), t10 = 0;
+    for (var i = 0; i < Math.min(10, gcu.length); i++) t10 += gcu[i].secciones;
+    recs.push(['m', 'Cursos transversales de alto despliegue',
+      'Los 10 cursos con más secciones agrupan ' + fInt(t10) + ' de ' + fInt(tsec) + ' secciones (' + f1(tsec ? t10 / tsec * 100 : 0) + '%). Encabeza ' + titleCase(gcu[0].name) + ' con ' + fInt(gcu[0].secciones) + '.',
+      'Un cambio de sílabo o de criterio de evaluación en estos cursos impacta a la mayor parte de la población estudiantil a la vez.',
+      'Priorizar estos cursos en el plan de visitas de supervisión y en la estandarización de material docente antes que los cursos de especialidad.']);
+  }
+  recs.push(['b', 'Trazabilidad de la fuente de datos',
+    'La data proviene de CargaDocente5 (Google Sheets): consolidado completo de HORARIOS25 + HORARIOS26 con ' + fInt(52025) + ' filas, sin truncamiento. Reemplaza a los dos CSV parciales usados en la versión anterior.',
+    'Los totales absolutos ya son representativos del universo exportado; la única métrica derivada sigue siendo la hora estimada desde el horario.',
+    'Incorporar en la próxima extracción un campo de horas oficiales y el ciclo académico numérico para eliminar estimaciones.']);
+  document.getElementById('recs').innerHTML = recs.map(function (r) {
+    return '<div class="rec"><div class="hd"><h4>' + esc(r[1]) + '</h4><span class="prio ' + r[0] + '">' + (r[0] === 'a' ? 'Alta' : r[0] === 'm' ? 'Media' : 'Baja') + '</span></div>' +
+      '<dl><dt>Evidencia</dt><dd>' + esc(r[2]) + '</dd><dt>Impacto</dt><dd>' + esc(r[3]) + '</dd><dt>Acción</dt><dd>' + esc(r[4]) + '</dd></dl></div>';
+  }).join('');
+}
+
+/* ================= PÁGINA 2 — MULTIMARCA ================= */
+function p2(idx, M) {
+  var gm = groupBy(idx, 'marca', 'marca').sort(function (a, b) { return b.horas - a.horas; });
+  var tot = gm.reduce(function (a, b) { return a + b.horas; }, 0);
+  document.getElementById('marcaCards').innerHTML = gm.map(function (m) {
+    var sub = idx.filter(function (i) { return C.marca[i] === m.key; });
+    var mm = metrics(sub);
+    return '<div class="card" style="border-top:3px solid ' + brandColor(m.name) + '">' +
+      '<h3 style="font-size:14px">' + esc(titleCase(m.name)) + '</h3>' +
+      '<div class="sub">' + f1(tot ? m.horas / tot * 100 : 0) + '% de las horas de la selección</div>' +
+      '<div class="grid g2" style="gap:7px">' + dlHtml([
+        ['Docentes', fInt(mm.docentes)], ['Horas sem.', fHM(mm.horas)],
+        ['Cursos', fInt(mm.cursos)], ['Secciones', fInt(mm.secciones)],
+        ['Alumnos', fH(mm.alumnos)], ['Sedes', fInt(mm.sedes)],
+        ['Periodos', fInt(mm.periodos)], ['Carreras', fInt(mm.carreras)]
+      ]) + '</div></div>';
+  }).join('') || '<div class="empty">Sin datos</div>';
+
+  /* tabla ranking */
+  var h = '<thead><tr><th>#</th><th>Marca</th><th class="n">Docentes</th><th class="n">Horas sem.</th><th class="n">% Horas</th><th class="n">Cursos</th><th class="n">Secciones</th><th class="n">Alumnos</th><th class="n">Sesiones</th><th class="n">Sedes</th><th class="n">Periodos</th><th class="n">h/docente</th></tr></thead><tbody>';
+  gm.forEach(function (m, i) {
+    var sub = idx.filter(function (x) { return C.marca[x] === m.key; }), mm = metrics(sub);
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td>' + pillMarca(m.name) + '</td>' +
+      '<td class="n">' + fInt(mm.docentes) + '</td><td class="n">' + fHM(mm.horas) + '</td>' +
+      '<td class="n">' + f1(tot ? m.horas / tot * 100 : 0) + '%</td>' +
+      '<td class="n">' + fInt(mm.cursos) + '</td><td class="n">' + fInt(mm.secciones) + '</td>' +
+      '<td class="n">' + fInt(mm.alumnos) + '</td><td class="n">' + fInt(mm.sesiones) + '</td>' +
+      '<td class="n">' + fInt(mm.sedes) + '</td><td class="n">' + fInt(mm.periodos) + '</td>' +
+      '<td class="n">' + fHM(mm.docentes ? mm.horas / mm.docentes : 0) + '</td></tr>';
+  });
+  document.getElementById('t_marca').innerHTML = h + '</tbody>';
+
+  /* radar normalizado */
+  var axes = [['docentes', 'Docentes'], ['horas', 'Horas'], ['cursos', 'Cursos'], ['secciones', 'Secciones'], ['alumnos', 'Alumnos'], ['sedes', 'Sedes']];
+  var data = gm.map(function (m) {
+    var sub = idx.filter(function (x) { return C.marca[x] === m.key; });
+    return { name: m.name, m: metrics(sub) };
+  });
+  var maxv = {};
+  axes.forEach(function (a) { maxv[a[0]] = Math.max.apply(null, data.map(function (d) { return d.m[a[0]]; }).concat([1])); });
+  chart('c_radar', {
+    type: 'radar',
+    data: {
+      labels: axes.map(function (a) { return a[1]; }),
+      datasets: data.map(function (d) {
+        return {
+          label: titleCase(d.name), borderColor: brandColor(d.name), borderWidth: 2,
+          backgroundColor: brandColor(d.name) + '22', pointBackgroundColor: brandColor(d.name), pointRadius: 2.6,
+          data: axes.map(function (a) { return Math.round(d.m[a[0]] / maxv[a[0]] * 100); })
+        };
+      })
+    },
+    options: {
+      scales: { r: { min: 0, max: 100, grid: { color: '#EDEFF3' }, angleLines: { color: '#EDEFF3' }, pointLabels: { font: { size: 10.5, weight: '600' } }, ticks: { display: false } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } }, tooltip: TT }
+    }
+  });
+
+  /* evolución por marca */
+  var gp = groupBy(idx, 'periodo', 'periodo').sort(function (a, b) { return (PORD[a.key] === undefined ? 999 : PORD[a.key]) - (PORD[b.key] === undefined ? 999 : PORD[b.key]); });
+  var cr = cross(idx, 'marca', 'periodo', 'hr');
+  CLICK.c_marcaEvo={idx:'periodo',names:gp.map(function(x){return x.name;}),ds:'marca',dsNames:gm.map(function(m){return m.name;})};
+  chart('c_marcaEvo', {
+    type: 'line',
+    data: {
+      labels: gp.map(function (x) { return x.name; }),
+      datasets: gm.map(function (m) {
+        return {
+          label: titleCase(m.name), borderColor: brandColor(m.name), backgroundColor: brandColor(m.name),
+          borderWidth: 2, pointRadius: 2.4, tension: .28, fill: false,
+          data: gp.map(function (p) { return (cr[m.key] && cr[m.key][p.key]) || 0; })
+        };
+      })
+    },
+    options: {
+      scales: { x: axCat(9), y: axH() },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } }, tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fHM(c.parsed.y) + ' h'; } } }) }
+    }
+  });
+
+  /* modalidad por marca 100% */
+  var cs = cross(idx, 'marca', 'modCurso', 'secc');
+  CLICK.c_marcaMod={idx:'marca',names:gm.map(function(m){return m.name;}),ds:'modCurso',dsNames:D.modCurso.slice()};
+  chart('c_marcaMod', {
+    type: 'bar',
+    data: {
+      labels: gm.map(function (m) { return titleCase(m.name); }),
+      datasets: D.modCurso.map(function (mc, ci) {
+        return {
+          label: titleCase(mc), backgroundColor: modColor(mc), borderRadius: 3,
+          data: gm.map(function (m) {
+            var row = cs[m.key] || {}, tt = 0; for (var k in row) tt += row[k];
+            return tt ? (row[ci] || 0) / tt * 100 : 0;
+          })
+        };
+      })
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: { stacked: true, max: 100, grid: GRID, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } }, y: { stacked: true, grid: { display: false }, border: { display: false } } },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+        datalabels: { display: function (c) { return c.dataset.data[c.dataIndex] > 7; }, color: '#fff', font: { size: 10, weight: '800' }, formatter: function (v) { return f1(v) + '%'; } },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + f1(c.parsed.x) + '%'; } } })
+      }
+    }
+  });
+
+  /* carga media */
+  CLICK.c_marcaProm={idx:'marca',names:gm.map(function(m){return m.name;})};
+  chart('c_marcaProm', {
+    type: 'bar',
+    data: {
+      labels: gm.map(function (m) { return titleCase(m.name); }),
+      datasets: [
+        { label: 'Horas por docente', data: data.map(function (d) { return d.m.docentes ? d.m.horas / d.m.docentes : 0; }), backgroundColor: '#2F5DFF', borderRadius: 3, yAxisID: 'y' },
+        { label: 'Secciones por docente', data: data.map(function (d) { return d.m.docentes ? d.m.secciones / d.m.docentes : 0; }), backgroundColor: '#0E9F6E', borderRadius: 3, yAxisID: 'y2' }
+      ]
+    },
+    options: {
+      scales: {
+        x: { grid: { display: false }, border: { display: false } },
+        y: { grid: GRID, border: { display: false }, title: { display: true, text: 'Horas', font: { size: 9.5 } } },
+        y2: { position: 'right', grid: { display: false }, border: { display: false }, title: { display: true, text: 'Secciones', font: { size: 9.5 } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+        datalabels: { display: true, anchor: 'end', align: 'end', offset: -1, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: function (v) { return f1(v); } },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + f1(c.parsed.y); } } })
+      }
+    }
+  });
+}
+
+/* ================= PÁGINA 3 — AÑOS Y PERIODOS ================= */
+function p3(idx, M) {
+  var yr = yearCompare(idx);
+  yearTable(yr, 't_anios2');
+
+  /* nota de comparabilidad */
+  var condCnt = {};
+  for (var t = 0; t < idx.length; t++) { var c = D.cond[C.cond[idx[t]]]; condCnt[c] = (condCnt[c] || 0) + 1; }
+  var txt = 'La comparación entre años no es simétrica. En la selección activa hay ';
+  var parts = [];
+  for (var k in condCnt) parts.push(fInt(condCnt[k]) + ' unidades de dictado en periodos <b>' + esc(k) + '</b>');
+  txt += parts.join(', ') + '. Los periodos <b>Activo</b> y <b>Por Iniciar</b> aún no tienen ejecución completa, por lo que una caída interanual puede reflejar calendario y no reducción real de carga. Para comparar como equivalentes, filtre por periodos ya finalizados.';
+  document.getElementById('n_anio').innerHTML = txt;
+
+  /* troncal vs no troncal */
+  var gt = groupBy(idx, 'tipo', 'tipo');
+  CLICK.c_tipo={ds:'tipo',dsNames:gt.map(function(t){return t.name;})};
+  chart('c_tipo', {
+    type: 'bar',
+    data: {
+      labels: ['Horas sem.', 'Secciones', 'Docentes', 'Alumnos'],
+      datasets: gt.map(function (t) {
+        return {
+          label: t.name, backgroundColor: tipoColor(t.name), borderRadius: 3,
+          data: [t.horas, t.secciones, t.docentes, t.alumnos]
+        };
+      })
+    },
+    options: {
+      scales: { x: { grid: { display: false }, border: { display: false } }, y: { type: 'logarithmic', grid: GRID, border: { display: false }, ticks: { callback: function (v) { return fH(v); } } } },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+        datalabels: { display: true, anchor: 'end', align: 'end', offset: -1, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: fH },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fInt(c.parsed.y); } } })
+      }
+    }
+  });
+
+  var ys = yearsOf(idx);
+  var ct = cross(idx, 'tipo', 'anio', 'hr');
+  CLICK.c_tipoAnio={idx:'anio',names:ys.map(function(y){return y.name;}),ds:'tipo',dsNames:gt.map(function(t){return t.name;})};
+  chart('c_tipoAnio', {
+    type: 'bar',
+    data: {
+      labels: ys.map(function (y) { return y.name; }),
+      datasets: gt.map(function (t) {
+        return { label: t.name, backgroundColor: tipoColor(t.name), borderRadius: 3, data: ys.map(function (y) { return (ct[t.key] && ct[t.key][y.key]) || 0; }) };
+      })
+    },
+    options: {
+      scales: { x: { stacked: true, grid: { display: false }, border: { display: false } }, y: { stacked: true, grid: GRID, border: { display: false }, ticks: { callback: fH } } },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+        datalabels: { display: function (c) { return c.dataset.data[c.dataIndex] > 0; }, color: '#fff', font: { size: 9.5, weight: '800' }, formatter: fH },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fHM(c.parsed.y) + ' h'; } } })
+      }
+    }
+  });
+
+  /* tabla periodos */
+  var gp = groupBy(idx, 'periodo', 'periodo').sort(function (a, b) { return (PORD[a.key] === undefined ? 999 : PORD[a.key]) - (PORD[b.key] === undefined ? 999 : PORD[b.key]); });
+  var maxh = Math.max.apply(null, gp.map(function (x) { return x.horas; }).concat([1]));
+  var h = '<thead><tr><th>Periodo</th><th>Tipo</th><th>Condición</th><th class="n">Docentes</th><th class="n">Horas sem.</th><th style="width:90px">Peso</th><th class="n">Cursos</th><th class="n">Secciones</th><th class="n">Alumnos</th></tr></thead><tbody>';
+  gp.forEach(function (p) {
+    var sub = idx.filter(function (i) { return C.periodo[i] === p.key; });
+    var tp = D.tipo[C.tipo[sub[0]]], cd = D.cond[C.cond[sub[0]]];
+    h += '<tr><td style="font-weight:700" class="mono">' + esc(p.name) + '</td>' +
+      '<td><span class="pill ' + (tp === 'Periodo Troncal' ? 'p-tr' : 'p-nt') + '">' + (tp === 'Periodo Troncal' ? 'Troncal' : 'No troncal') + '</span></td>' +
+      '<td>' + esc(cd) + '</td><td class="n">' + fInt(p.docentes) + '</td><td class="n">' + fHM(p.horas) + '</td>' +
+      '<td><div class="bar"><i style="width:' + (p.horas / maxh * 100) + '%;background:' + tipoColor(tp) + '"></i></div></td>' +
+      '<td class="n">' + fInt(p.cursos) + '</td><td class="n">' + fInt(p.secciones) + '</td><td class="n">' + fInt(p.alumnos) + '</td></tr>';
+  });
+  document.getElementById('t_periodos').innerHTML = h + '</tbody>';
+
+  /* tabla de la regla */
+  var rh = '<thead><tr><th>Código</th><th>Sufijo</th><th>Solo caracteres «I»</th><th>TipoPeriodo</th><th class="n">Unidades</th></tr></thead><tbody>';
+  var seen = {};
+  for (var t = 0; t < N; t++) { var pk = C.periodo[t]; seen[pk] = (seen[pk] || 0) + 1; }
+  PERIODOS_ORD.forEach(function (nm) {
+    var pi = D.periodo.indexOf(nm);
+    var suf = nm.split('-').pop();
+    var only = /^I+$/.test(suf);
+    rh += '<tr><td class="mono" style="font-weight:700">' + esc(nm) + '</td><td class="mono">' + esc(suf) + '</td>' +
+      '<td>' + (only ? 'Sí' : 'No') + '</td>' +
+      '<td><span class="pill ' + (only ? 'p-tr' : 'p-nt') + '">' + (only ? 'Periodo Troncal' : 'Periodo No Troncal') + '</span></td>' +
+      '<td class="n">' + fInt(seen[pi] || 0) + '</td></tr>';
+  });
+  document.getElementById('t_regla').innerHTML = rh + '</tbody>';
+}
+
+/* ================= PÁGINA 4 — SEDES ================= */
+function p4(idx, M) {
+  var gs = groupBy(idx, 'sede', 'sede').sort(function (a, b) { return b.horas - a.horas; });
+  var tot = gs.reduce(function (a, b) { return a + b.horas; }, 0);
+  var ys = yearsOf(idx);
+  var cy = cross(idx, 'sede', 'anio', 'hr');
+  var varr = gs.map(function (s) {
+    if (ys.length < 2) return { name: s.name, v: null, a: 0, b: 0 };
+    var a = (cy[s.key] && cy[s.key][ys[ys.length - 2].key]) || 0, b = (cy[s.key] && cy[s.key][ys[ys.length - 1].key]) || 0;
+    return { name: s.name, v: a > 0 ? (b / a - 1) * 100 : null, a: a, b: b };
+  }).filter(function (x) { return x.v !== null; });
+  var up = varr.slice().sort(function (a, b) { return b.v - a.v; })[0];
+  var dn = varr.slice().sort(function (a, b) { return a.v - b.v; })[0];
+
+  document.getElementById('sedeKpi').innerHTML = kpiHtml([
+    ['Sedes activas', fInt(gs.length), 'con al menos una sección'],
+    ['Sede líder', gs.length ? titleCase(gs[0].name) : '—', gs.length ? fHM(gs[0].horas) + ' h · ' + f1(tot ? gs[0].horas / tot * 100 : 0) + '%' : ''],
+    ['Mayor crecimiento', up ? titleCase(up.name) : '—', up ? '<span class="up">' + arrow(up.v) + ' ' + fPct(up.v) + '</span> en horas' : 'Requiere 2 años'],
+    ['Mayor reducción', dn ? titleCase(dn.name) : '—', dn ? '<span class="down">' + arrow(dn.v) + ' ' + fPct(dn.v) + '</span> en horas' : 'Requiere 2 años']
+  ]);
+
+  var top = gs.slice(0, 15);
+  CLICK.c_sede={idx:'sede',names:top.map(function(x){return x.name;})};
+  chart('c_sede', {
+    type: 'bar',
+    data: {
+      labels: top.map(function (x) { return titleCase(x.name); }),
+      datasets: [{ label: 'Horas semanales', data: top.map(function (x) { return x.horas; }), backgroundColor: '#2F5DFF', borderRadius: 3 }]
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: axH(), y: axCat(24) },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: fH },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return fHM(c.parsed.x) + ' h'; } } })
+      },
+      layout: { padding: { right: 32 } }
+    }
+  });
+
+  var sv = varr.slice().sort(function (a, b) { return b.v - a.v; });
+  var pick = sv.length > 12 ? sv.slice(0, 6).concat(sv.slice(-6)) : sv;
+  CLICK.c_sedeVar={idx:'sede',names:pick.map(function(x){return x.name;})};
+  chart('c_sedeVar', {
+    type: 'bar',
+    data: {
+      labels: pick.map(function (x) { return titleCase(x.name); }),
+      datasets: [{ label: 'Variación %', data: pick.map(function (x) { return x.v; }), backgroundColor: pick.map(function (x) { return x.v >= 0 ? '#0E9F6E' : '#E02424'; }), borderRadius: 3 }]
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: { grid: GRID, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } }, y: axCat(24) },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: true, anchor: function (c) { return c.dataset.data[c.dataIndex] >= 0 ? 'end' : 'start'; }, align: function (c) { return c.dataset.data[c.dataIndex] >= 0 ? 'end' : 'start'; }, offset: 2, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: function (v) { return fPct(v); } },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return fPct(c.parsed.x); } } })
+      },
+      layout: { padding: { left: 26, right: 34 } }
+    }
+  });
+
+  var maxh = Math.max.apply(null, gs.map(function (x) { return x.horas; }).concat([1]));
+  var h = '<thead><tr><th>#</th><th>Sede</th><th class="n">Docentes</th><th class="n">Horas sem.</th><th style="width:80px">Peso</th><th class="n">% Horas</th><th class="n">Cursos</th><th class="n">Secciones</th><th class="n">Alumnos</th><th>Modalidad predominante</th><th class="n">Var. interanual</th></tr></thead><tbody>';
+  gs.forEach(function (s, i) {
+    var sub = idx.filter(function (x) { return C.sede[x] === s.key; });
+    var mcg = groupBy(sub, 'modCiclo', 'modCiclo').sort(function (a, b) { return b.secciones - a.secciones; });
+    var vv = varr.filter(function (x) { return x.name === s.name; })[0];
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td title="' + esc(s.name) + '">' + esc(titleCase(s.name)) + '</td>' +
+      '<td class="n">' + fInt(s.docentes) + '</td><td class="n">' + fHM(s.horas) + '</td>' +
+      '<td><div class="bar"><i style="width:' + (s.horas / maxh * 100) + '%;background:#2F5DFF"></i></div></td>' +
+      '<td class="n">' + f1(tot ? s.horas / tot * 100 : 0) + '%</td>' +
+      '<td class="n">' + fInt(s.cursos) + '</td><td class="n">' + fInt(s.secciones) + '</td><td class="n">' + fInt(s.alumnos) + '</td>' +
+      '<td>' + (mcg.length ? '<span class="pill" style="background:' + modColor(mcg[0].name) + '22;color:' + modColor(mcg[0].name) + '">' + esc(titleCase(mcg[0].name)) + '</span>' : '—') + '</td>' +
+      '<td class="n ' + (vv ? cls(vv.v) : '') + '">' + (vv ? arrow(vv.v) + ' ' + fPct(vv.v) : '—') + '</td></tr>';
+  });
+  document.getElementById('t_sede').innerHTML = h + '</tbody>';
+}
+
+/* ================= PÁGINA 5 — MODALIDAD ================= */
+function p5(idx, M) {
+  var gmc = groupBy(idx, 'modCiclo', 'modCiclo').sort(function (a, b) { return b.horas - a.horas; });
+  var gmk = groupBy(idx, 'modCurso', 'modCurso').sort(function (a, b) { return b.horas - a.horas; });
+  var tc = gmc.reduce(function (a, b) { return a + b.secciones; }, 0);
+  document.getElementById('modKpi').innerHTML = kpiHtml([
+    ['Modalidad de ciclo predominante', gmc.length ? titleCase(gmc[0].name) : '—', gmc.length ? f1(tc ? gmc[0].secciones / tc * 100 : 0) + '% de las secciones' : ''],
+    ['Modalidad de curso predominante', gmk.length ? titleCase(gmk[0].name) : '—', gmk.length ? fHM(gmk[0].horas) + ' h/semana' : ''],
+    ['Modalidades activas', fInt(M.modCiclos) + ' · ' + fInt(M.modCursos), 'ciclo · curso']
+  ]);
+
+  function modChart(id, g, dim) {
+    CLICK[id]={idx:dim,names:g.map(function(x){return x.name;})};
+    chart(id, {
+      type: 'bar',
+      data: {
+        labels: g.map(function (x) { return titleCase(x.name); }),
+        datasets: [
+          { label: 'Horas sem.', data: g.map(function (x) { return x.horas; }), backgroundColor: '#2F5DFF', borderRadius: 3 },
+          { label: 'Secciones', data: g.map(function (x) { return x.secciones; }), backgroundColor: '#0E9F6E', borderRadius: 3 },
+          { label: 'Alumnos', data: g.map(function (x) { return x.alumnos; }), backgroundColor: '#E5591D', borderRadius: 3 }
+        ]
+      },
+      options: {
+        scales: { x: { grid: { display: false }, border: { display: false } }, y: { type: 'logarithmic', grid: GRID, border: { display: false }, ticks: { callback: fH } } },
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+          datalabels: { display: true, anchor: 'end', align: 'end', offset: -1, color: '#3D434D', font: { size: 9, weight: '700' }, formatter: fH },
+          tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fInt(c.parsed.y); } } })
+        }
+      }
+    });
+  }
+  modChart('c_modCurso', gmk, 'modCurso');
+  modChart('c_modCiclo', gmc, 'modCiclo');
+
+  var gs = groupBy(idx, 'sede', 'sede').sort(function (a, b) { return b.secciones - a.secciones; }).slice(0, 12);
+  var cs = cross(idx, 'sede', 'modCiclo', 'secc');
+  CLICK.c_modSede={idx:'sede',names:gs.map(function(x){return x.name;}),ds:'modCiclo',dsNames:D.modCiclo.slice()};
+  chart('c_modSede', {
+    type: 'bar',
+    data: {
+      labels: gs.map(function (x) { return titleCase(x.name); }),
+      datasets: D.modCiclo.map(function (mc, ci) {
+        return {
+          label: titleCase(mc), backgroundColor: modColor(mc), borderRadius: 3,
+          data: gs.map(function (s) { var r = cs[s.key] || {}, t = 0; for (var k in r) t += r[k]; return t ? (r[ci] || 0) / t * 100 : 0; })
+        };
+      })
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: { stacked: true, max: 100, grid: GRID, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } }, y: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, autoSkip: false, callback: function (v) { var s = this.getLabelForValue(v); return s.length > 20 ? s.slice(0, 19) + '…' : s; } } } },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } },
+        datalabels: { display: function (c) { return c.dataset.data[c.dataIndex] > 12; }, color: '#fff', font: { size: 9, weight: '800' }, formatter: function (v) { return Math.round(v) + '%'; } },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + f1(c.parsed.x) + '%'; } } })
+      }
+    }
+  });
+
+  var gp = groupBy(idx, 'periodo', 'periodo').sort(function (a, b) { return (PORD[a.key] === undefined ? 999 : PORD[a.key]) - (PORD[b.key] === undefined ? 999 : PORD[b.key]); });
+  var cp = cross(idx, 'modCiclo', 'periodo', 'hr');
+  CLICK.c_modPer={idx:'periodo',names:gp.map(function(x){return x.name;}),ds:'modCiclo',dsNames:D.modCiclo.slice()};
+  chart('c_modPer', {
+    type: 'bar',
+    data: {
+      labels: gp.map(function (x) { return x.name; }),
+      datasets: D.modCiclo.map(function (mc, ci) {
+        return { label: titleCase(mc), backgroundColor: modColor(mc), borderRadius: 2, data: gp.map(function (p) { return (cp[ci] && cp[ci][p.key]) || 0; }) };
+      })
+    },
+    options: {
+      scales: { x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { font: { size: 9 }, autoSkip: false, maxRotation: 90, minRotation: 90 } }, y: { stacked: true, grid: GRID, border: { display: false }, ticks: { callback: fH } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } }, tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fHM(c.parsed.y) + ' h'; } } }) }
+    }
+  });
+
+  /* tabla cruce */
+  var cc = cross(idx, 'modCiclo', 'modCurso', 'secc');
+  var h = '<thead><tr><th>Modalidad de ciclo</th>' + D.modCurso.map(function (m) { return '<th class="n">Curso ' + titleCase(m) + '</th>'; }).join('') + '<th class="n">Total</th></tr></thead><tbody>';
+  D.modCiclo.forEach(function (mc, ci) {
+    var r = cc[ci] || {}, t = 0; for (var k in r) t += r[k];
+    if (!t) return;
+    h += '<tr><td style="font-weight:600">' + esc(titleCase(mc)) + '</td>' +
+      D.modCurso.map(function (m, mi) { return '<td class="n">' + fInt(r[mi] || 0) + '</td>'; }).join('') +
+      '<td class="n" style="font-weight:700">' + fInt(t) + '</td></tr>';
+  });
+  document.getElementById('t_mod').innerHTML = h + '</tbody>';
+}
+
+/* ================= PÁGINA 6 — PROGRAMAS ================= */
+function p6(idx, M) {
+  var gp = groupBy(idx, 'programa', 'programa').sort(function (a, b) { return b.horas - a.horas; });
+  document.getElementById('progKpi').innerHTML = kpiHtml([
+    ['Programas activos', fInt(gp.length), 'con carga en la selección'],
+    ['Programa líder', gp.length ? titleCase(gp[0].name) : '—', gp.length ? fHM(gp[0].horas) + ' h · ' + fInt(gp[0].secciones) + ' secciones' : ''],
+    ['Carreras atendidas', fInt(M.carreras), 'una sección puede servir a varias']
+  ]);
+
+  CLICK.c_prog={idx:'programa',names:gp.map(function(x){return x.name;})};
+  chart('c_prog', {
+    type: 'bar',
+    data: {
+      labels: gp.map(function (x) { return titleCase(x.name); }),
+      datasets: [{ data: gp.map(function (x) { return x.horas; }), backgroundColor: gp.map(function (x, i) { return palAt(i); }), borderRadius: 3 }]
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: axH(), y: axCat(26) },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: fH },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return fHM(c.parsed.x) + ' h'; } } })
+      },
+      layout: { padding: { right: 34 } }
+    }
+  });
+
+  var gm = groupBy(idx, 'marca', 'marca').sort(function (a, b) { return b.horas - a.horas; });
+  var cm = cross(idx, 'programa', 'marca', 'hr');
+  CLICK.c_progMarca={idx:'programa',names:gp.map(function(x){return x.name;}),ds:'marca',dsNames:gm.map(function(m){return m.name;})};
+  chart('c_progMarca', {
+    type: 'bar',
+    data: {
+      labels: gp.map(function (x) { return titleCase(x.name); }),
+      datasets: gm.map(function (m) {
+        return { label: titleCase(m.name), backgroundColor: brandColor(m.name), borderRadius: 3, data: gp.map(function (p) { return (cm[p.key] && cm[p.key][m.key]) || 0; }) };
+      })
+    },
+    options: {
+      indexAxis: 'y',
+      scales: { x: { stacked: true, grid: GRID, border: { display: false }, ticks: { callback: fH } }, y: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { font: { size: 10 }, autoSkip: false, callback: function (v) { var s = this.getLabelForValue(v); return s.length > 22 ? s.slice(0, 21) + '…' : s; } } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } }, tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + fHM(c.parsed.x) + ' h'; } } }) }
+    }
+  });
+
+  /* carreras: derivadas de la nueva definición de sección (la carrera es parte de la clave) */
+  var m = {}, kp = secKeepFn();
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t], arr = C.seccs[i], seen = {};
+    for (var a = 0; a < arr.length; a++) {
+      if (kp && !kp(arr[a])) continue;
+      var k = D.secCar[arr[a]], o = m[k]; if (!o) o = m[k] = { hr: 0, u: {}, sc: {}, cu: {}, ma: {} };
+      o.sc[arr[a]] = 1;
+      if (!seen[k]) { seen[k] = 1; o.hr += C.hr[i]; o.u[C.user[i]] = 1; o.cu[C.curso[i]] = 1; o.ma[C.marca[i]] = 1; }
+    }
+  }
+  var rows = Object.keys(m).map(function (k) {
+    var o = m[k], ss = secStats(o.sc);
+    return { name: D.carrera[k], horas: o.hr / 100, alumnos: ss.al, docentes: Object.keys(o.u).length, secciones: ss.n, cursos: Object.keys(o.cu).length, marcas: Object.keys(o.ma).map(function (x) { return D.marca[x]; }) };
+  }).sort(function (a, b) { return b.horas - a.horas; });
+  var maxh = Math.max.apply(null, rows.map(function (x) { return x.horas; }).concat([1]));
+  var h = '<thead><tr><th>#</th><th>Carrera</th><th>Marca(s)</th><th class="n">Docentes</th><th class="n">Horas sem.</th><th style="width:80px">Peso</th><th class="n">Cursos</th><th class="n">Secciones</th><th class="n">Alumnos</th></tr></thead><tbody>';
+  rows.slice(0, 200).forEach(function (r, i) {
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td title="' + esc(r.name) + '">' + esc(titleCase(r.name)) + '</td>' +
+      '<td>' + r.marcas.map(pillMarca).join(' ') + '</td>' +
+      '<td class="n">' + fInt(r.docentes) + '</td><td class="n">' + fHM(r.horas) + '</td>' +
+      '<td><div class="bar"><i style="width:' + (r.horas / maxh * 100) + '%;background:#7B61FF"></i></div></td>' +
+      '<td class="n">' + fInt(r.cursos) + '</td><td class="n">' + fInt(r.secciones) + '</td><td class="n">' + fInt(r.alumnos) + '</td></tr>';
+  });
+  document.getElementById('t_carrera').innerHTML = h + '</tbody>';
+}
+
+/* ================= PÁGINA 7 — DOCENTES ================= */
+function docAgg(idx) {
+  var kp = secKeepFn();
+  var m = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t], k = C.user[i], o = m[k];
+    if (!o) o = m[k] = { name: D.docente[C.docente[i]], marca: D.marca[C.marca[i]], cat: D.cat[C.cat[i]], hr: 0, se: 0, sc: {}, cu: {}, sd: {} };
+    o.hr += C.hr[i]; o.se += C.se[i]; o.cu[C.curso[i]] = 1; o.sd[C.sede[i]] = 1;
+    var arr = C.seccs[i]; for (var a = 0; a < arr.length; a++) { if (kp && !kp(arr[a])) continue; o.sc[arr[a]] = 1; }
+  }
+  return Object.keys(m).map(function (k) {
+    var o = m[k], ss = secStats(o.sc);
+    return { user: +k, name: o.name, marca: o.marca, cat: o.cat, horas: o.hr / 100, alumnos: ss.al, sesiones: o.se, secciones: ss.n, cursos: Object.keys(o.cu).length, sedes: Object.keys(o.sd).length };
+  });
+}
+function docTable(rows, id, asc) {
+  var h = '<thead><tr><th>#</th><th>Docente</th><th>Marca</th><th class="n">Horas sem.</th><th class="n">Secciones</th><th class="n">Cursos</th><th class="n">Alumnos</th></tr></thead><tbody>';
+  rows.forEach(function (r, i) {
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td title="' + esc(r.name) + '">' + esc(titleCase(r.name)) + '</td>' +
+      '<td>' + pillMarca(r.marca) + '</td><td class="n">' + fHM(r.horas) + '</td><td class="n">' + fInt(r.secciones) + '</td>' +
+      '<td class="n">' + fInt(r.cursos) + '</td><td class="n">' + fInt(r.alumnos) + '</td></tr>';
+  });
+  document.getElementById(id).innerHTML = h + '</tbody>';
+}
+function p7(idx, M) {
+  var da = docAgg(idx).sort(function (a, b) { return b.horas - a.horas; });
+  var tot = da.reduce(function (a, b) { return a + b.horas; }, 0);
+  var n20 = Math.floor(da.length * .2), c20 = 0;
+  for (var i = 0; i < n20; i++) c20 += da[i].horas;
+  document.getElementById('docKpi').innerHTML = kpiHtml([
+    ['Docentes activos', fInt(da.length), 'con al menos una sección'],
+    ['Horas promedio', da.length ? f1(tot / da.length) : '0', 'por docente en la selección'],
+    ['Secciones promedio', da.length ? f1(da.reduce(function (a, b) { return a + b.secciones; }, 0) / da.length) : '0', 'por docente'],
+    ['Concentración top 20%', tot ? f1(c20 / tot * 100) + '%' : '0%', fInt(n20) + ' docentes acumulan ' + fInt(c20) + ' h']
+  ]);
+
+  /* pareto por decil */
+  var pts = [], acc = 0;
+  for (var d = 1; d <= 10; d++) {
+    var lim = Math.floor(da.length * d / 10);
+    acc = 0; for (var i = 0; i < lim; i++) acc += da[i].horas;
+    pts.push(tot ? acc / tot * 100 : 0);
+  }
+  chart('c_pareto', {
+    type: 'line',
+    data: {
+      labels: ['10%', '20%', '30%', '40%', '50%', '60%', '70%', '80%', '90%', '100%'],
+      datasets: [
+        { label: '% acumulado de horas', data: pts, borderColor: '#2F5DFF', backgroundColor: '#2F5DFF18', fill: true, tension: .25, pointRadius: 3, borderWidth: 2 },
+        { label: 'Distribución equitativa', data: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], borderColor: '#B9C0CC', borderDash: [4, 4], borderWidth: 1.4, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      scales: { x: { grid: { display: false }, border: { display: false }, title: { display: true, text: 'Docentes acumulados (ordenados por carga)', font: { size: 9.5 } } }, y: { min: 0, max: 100, grid: GRID, border: { display: false }, ticks: { callback: function (v) { return v + '%'; } } } },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, padding: 10 } }, tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return c.dataset.label + ': ' + f1(c.parsed.y) + '%'; } } }) }
+    }
+  });
+
+  /* histograma */
+  var bins = [[0, 50], [50, 150], [150, 300], [300, 500], [500, 800], [800, 1200], [1200, 1e9]];
+  var lab = ['0–50', '50–150', '150–300', '300–500', '500–800', '800–1.200', '1.200+'];
+  var cn = bins.map(function (b) { return da.filter(function (x) { return x.horas >= b[0] && x.horas < b[1]; }).length; });
+  chart('c_docHist', {
+    type: 'bar',
+    data: { labels: lab, datasets: [{ label: 'Docentes', data: cn, backgroundColor: '#0E9F6E', borderRadius: 3 }] },
+    options: {
+      scales: { x: { grid: { display: false }, border: { display: false }, title: { display: true, text: 'Horas semanales en la selección', font: { size: 9.5 } } }, y: { grid: GRID, border: { display: false } } },
+      plugins: {
+        legend: { display: false },
+        datalabels: { display: true, anchor: 'end', align: 'end', offset: -1, color: '#3D434D', font: { size: 10, weight: '700' }, formatter: fInt },
+        tooltip: Object.assign({}, TT, { callbacks: { label: function (c) { return fInt(c.parsed.y) + ' docentes'; } } })
+      }
+    }
+  });
+
+  docTable(da.slice(0, 20), 't_docTop');
+  docTable(da.filter(function (x) { return x.horas > 0; }).sort(function (a, b) { return a.horas - b.horas; }).slice(0, 20), 't_docBot');
+
+  /* continuidad */
+  var ys = yearsOf(idx);
+  if (ys.length < 2) {
+    document.getElementById('docCont').innerHTML = '<div class="dl" style="grid-column:1/-1"><div class="lab">Continuidad</div><div class="val" style="font-size:12px;font-weight:600">Selecciona al menos dos años para comparar</div></div>';
+    document.getElementById('t_docVar').innerHTML = '<tbody><tr><td class="empty">Selecciona al menos dos años académicos</td></tr></tbody>';
+    return;
+  }
+  var ka = ys[ys.length - 2].key, kb = ys[ys.length - 1].key;
+  var A = {}, B = {};
+  for (var t = 0; t < idx.length; t++) {
+    var i = idx[t];
+    if (C.anio[i] === ka) A[C.user[i]] = (A[C.user[i]] || 0) + C.hr[i];
+    if (C.anio[i] === kb) B[C.user[i]] = (B[C.user[i]] || 0) + C.hr[i];
+  }
+  var soloA = 0, soloB = 0, both = 0, sube = 0, baja = 0;
+  var rows = [];
+  var all = {}; for (var k in A) all[k] = 1; for (var k in B) all[k] = 1;
+  for (var k in all) {
+    var a = (A[k] || 0) / 100, b = (B[k] || 0) / 100;
+    if (a && !b) soloA++; else if (!a && b) soloB++; else { both++; if (b > a) sube++; else if (b < a) baja++; }
+    if (a && b) rows.push({ k: +k, a: a, b: b, v: a ? (b / a - 1) * 100 : 0, d: b - a });
+  }
+  document.getElementById('docCont').innerHTML = dlHtml([
+    ['Recurrentes', fInt(both)], ['Nuevos en ' + ys[ys.length - 1].name, fInt(soloB)],
+    ['Sin carga en ' + ys[ys.length - 1].name, fInt(soloA)], ['Aumentan / reducen', fInt(sube) + ' / ' + fInt(baja)]
+  ]);
+  rows.sort(function (x, y) { return Math.abs(y.d) - Math.abs(x.d); });
+  var nm = {}; for (var t = 0; t < idx.length; t++) nm[C.user[idx[t]]] = { n: D.docente[C.docente[idx[t]]], m: D.marca[C.marca[idx[t]]] };
+  var h = '<thead><tr><th>#</th><th>Docente</th><th>Marca</th><th class="n">' + ys[ys.length - 2].name + '</th><th class="n">' + ys[ys.length - 1].name + '</th><th class="n">Variación h</th><th class="n">Var. %</th></tr></thead><tbody>';
+  rows.slice(0, 40).forEach(function (r, i) {
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td>' + esc(titleCase(nm[r.k].n)) + '</td><td>' + pillMarca(nm[r.k].m) + '</td>' +
+      '<td class="n">' + f1(r.a) + '</td><td class="n">' + f1(r.b) + '</td>' +
+      '<td class="n ' + cls(r.d) + '">' + (r.d >= 0 ? '+' : '') + f1(r.d) + '</td>' +
+      '<td class="n ' + cls(r.v) + '">' + arrow(r.v) + ' ' + fPct(r.v) + '</td></tr>';
+  });
+  document.getElementById('t_docVar').innerHTML = h + '</tbody>';
+}
+
+/* ================= PÁGINA 8 — CURSOS ================= */
+function p8(idx, M) {
+  var gc = groupBy(idx, 'curso', 'curso');
+  var bySec = gc.slice().sort(function (a, b) { return b.secciones - a.secciones; });
+  var byAl = gc.slice().sort(function (a, b) { return b.alumnos - a.alumnos; });
+  var byH = gc.slice().sort(function (a, b) { return b.horas - a.horas; });
+  document.getElementById('curKpi').innerHTML = kpiHtml([
+    ['Cursos distintos', fInt(gc.length), 'en la selección'],
+    ['Más secciones', bySec.length ? titleCase(bySec[0].name) : '—', bySec.length ? fInt(bySec[0].secciones) + ' secciones' : ''],
+    ['Más alumnos', byAl.length ? titleCase(byAl[0].name) : '—', byAl.length ? fInt(byAl[0].alumnos) + ' alumnos' : ''],
+    ['Mayor carga horaria', byH.length ? titleCase(byH[0].name) : '—', byH.length ? fHM(byH[0].horas) + ' h/semana' : '']
+  ]);
+
+  function curChart(id, arr, field, color, lab) {
+    var top = arr.slice(0, 15);
+    CLICK[id]={idx:'curso',names:top.map(function(x){return x.name;})};
+    chart(id, {
+      type: 'bar',
+      data: { labels: top.map(function (x) { return titleCase(x.name); }), datasets: [{ label: lab, data: top.map(function (x) { return x[field]; }), backgroundColor: color, borderRadius: 3 }] },
+      options: {
+        indexAxis: 'y',
+        scales: { x: axH(), y: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 9.5 }, autoSkip: false, callback: function (v) { var s = this.getLabelForValue(v); return s.length > 30 ? s.slice(0, 29) + '…' : s; } } } },
+        plugins: {
+          legend: { display: false },
+          datalabels: { display: true, anchor: 'end', align: 'end', offset: 2, color: '#3D434D', font: { size: 9.5, weight: '700' }, formatter: fH },
+          tooltip: Object.assign({}, TT, { callbacks: { title: function (c) { return top[c[0].dataIndex].name; }, label: function (c) { return lab + ': ' + fInt(c.parsed.x); } } })
+        },
+        layout: { padding: { right: 36 } }
+      }
+    });
+  }
+  curChart('c_curSec', bySec, 'secciones', '#7B61FF', 'Secciones');
+  curChart('c_curAl', byAl, 'alumnos', '#E5591D', 'Alumnos');
+
+  var maxs = Math.max.apply(null, gc.map(function (x) { return x.secciones; }).concat([1]));
+  var h = '<thead><tr><th>#</th><th>Curso</th><th class="n">Secciones</th><th style="width:80px">Peso</th><th class="n">Docentes</th><th class="n">Horas sem.</th><th class="n">Alumnos</th><th class="n">Alumnos/sección</th></tr></thead><tbody>';
+  bySec.slice(0, 250).forEach(function (c, i) {
+    h += '<tr><td><span class="rk">' + (i + 1) + '</span></td><td title="' + esc(c.name) + '">' + esc(titleCase(c.name)) + '</td>' +
+      '<td class="n">' + fInt(c.secciones) + '</td>' +
+      '<td><div class="bar"><i style="width:' + (c.secciones / maxs * 100) + '%;background:#7B61FF"></i></div></td>' +
+      '<td class="n">' + fInt(c.docentes) + '</td><td class="n">' + fHM(c.horas) + '</td>' +
+      '<td class="n">' + fInt(c.alumnos) + '</td><td class="n">' + (c.secciones ? f1(c.alumnos / c.secciones) : '—') + '</td></tr>';
+  });
+  document.getElementById('t_curso').innerHTML = h + '</tbody>';
+}
+
+/* ================= PÁGINA 9 — CALIDAD ================= */
+function p9(idx, M) {
+  var Q = DATA.quality;
+  var html = '';
+  html += '<div class="note i"><b>Fuente actual.</b> Este dashboard se construye desde <b>CargaDocente5</b> (Google Sheets), el consolidado completo de HORARIOS25 y HORARIOS26 con ' + fInt(Q.filas_origen) + ' filas reales — descargado directamente de tu Drive, sin truncamiento. Reemplaza a los dos CSV parciales de 29.999 filas de la versión anterior. Al comparar contra aquella versión, 1.311 filas antiguas difieren en detalles menores (codificación y fechas); CargaDocente5 se toma como fuente de verdad única.</div>';
+
+  html += '<div class="grid g2" style="margin-top:11px"><div class="card"><h3>Secciones y alumnos: método de cálculo</h3><div class="sub">Regla definida por el negocio</div><div class="tw" style="max-height:none"><table><tbody>' +
+    [['Definición de sección', 'Combinación de Grupo Smart (sede) + Programa + Carrera + Periodo + Sección'],
+    ['Secciones detectadas', fInt(Q.secciones_total) + ' en todo el consolidado'],
+    ['Alumnos por sección', 'Mediana de los valores de Alumnos de las filas de esa sección, redondeada a entero'],
+    ['Secciones con mediana 0', fInt(Q.secciones_cero) + ' — se cuentan como secciones, pero quedan excluidas del dato de alumnos'],
+    ['Alumnos totales', fInt(Q.alumnos_total) + ' = suma de las medianas de las ' + fInt(Q.secciones_total - Q.secciones_cero) + ' secciones con dato'],
+    ['Claves compartidas entre marcas', fInt(Q.claves_multimarca) + ' claves aparecen en más de una marca (la clave no incluye Marca); cada una se cuenta una sola vez en el total global']
+    ].map(function (r) { return '<tr><td style="font-weight:600;width:230px">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div>';
+
+  html += '<div class="grid g2" style="margin-top:11px"><div class="card"><h3>Campos solicitados no disponibles</h3><div class="sub">Se declara la ausencia en lugar de inventar el dato</div><div class="tw" style="max-height:none"><table><thead><tr><th>Solicitado</th><th>Estado</th><th>Sustituto usado</th></tr></thead><tbody>' +
+    [['Horas de carga docente', 'No existe como columna directa', 'Horas semanales = suma de la duración de los bloques del campo Horario'],
+    ['Ciclo académico (numérico)', 'No existe', '«Modalidad de Ciclo»: presencial / virtual / semipresencial'],
+    ['Sede', 'No existe con ese nombre', '«Grupo Smart», que contiene los locales y las sedes virtuales'],
+    ['Programa y Carrera', 'Disponibles', 'Se usan tal cual, con normalización de mayúsculas'],
+    ['Alumnos', 'Disponible', 'Es matrícula por sección; no equivale a alumnos únicos de la institución']
+    ].map(function (r) { return '<tr><td style="font-weight:600;white-space:normal">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td><td style="white-space:normal">' + r[2] + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div>';
+
+  html += '<div class="card"><h3>Incidencias detectadas</h3><div class="sub">Sobre las ' + fInt(Q.filas_origen) + ' filas de origen</div><div class="tw" style="max-height:none"><table><tbody>' +
+    [['Registros sin horario', fInt(Q.sin_horario) + ' filas — aportan 0 horas estimadas, pero sí cuentan como sección'],
+    ['Horarios no interpretables', fInt(Q.horario_no_parseable) + ' filas con formato fuera del patrón «Día HH:MM A HH:MM»'],
+    ['Duraciones inválidas', 'Bloques con hora fin anterior a la de inicio o mayores a 10 h se descartan del cálculo'],
+    ['Sedes: valores originales', 'Por indicación del negocio, «SEDE VIRTUAL», «SEDE VIRTUAL 100%», «SEDE 100% VIRTUAL», «PETIT THOUARS» y «PETIT THOUARS (2)» se mantienen separadas, exactamente como vienen en el origen, sin fusiones'],
+    ['Cruce ciclo Virtual × curso Presencial', 'Da 0 en las ' + fInt(Q.filas_origen) + ' filas del consolidado completo: verificado fila por fila. Es un cero real del origen, no un error de cálculo'],
+    ['Alumnos atípicos', 'Secciones virtuales masivas superan 300 alumnos; son registros legítimos de cursos transversales'],
+    ['Docente genérico', 'Existen usuarios tipo «Profesor Provisional» que representan secciones sin docente asignado']
+    ].map(function (r) { return '<tr><td style="font-weight:600;width:220px">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div></div>';
+
+  html += '<div class="card" style="margin-top:11px"><h3>Definición de cada indicador</h3><div class="sub">Para que Gerencia y el área de datos lean la misma cifra</div><div class="tw" style="max-height:none"><table><thead><tr><th>Indicador</th><th>Definición exacta</th></tr></thead><tbody>' +
+    [['Docentes', 'Conteo distinto del campo Usuario. No es sumable entre marcas: un mismo docente puede dictar en más de una.'],
+    ['Horas semanales', 'Suma directa de la duración de cada bloque del campo Horario de una unidad de dictado (no se multiplica por Sesiones), expresada en formato horas:minutos. Ej.: "Mar 09:20 A 10:50, Mie 09:00 A 10:50" = 1:30 + 1:50 = 3:20.'],
+    ['Cursos', 'Conteo distinto del nombre de curso. Un curso dictado en varias marcas cuenta una vez en el total y una vez en cada marca.'],
+    ['Secciones', 'Conteo distinto de Grupo Smart + Programa + Carrera + Periodo + Sección, según la regla definida por el negocio.'],
+    ['Alumnos', 'Suma de la mediana redondeada de Alumnos de cada sección; las secciones con mediana 0 no aportan al dato. No es población estudiantil única.'],
+    ['Sesiones', 'Suma del campo Sesiones por unidad de dictado.'],
+    ['Tipo de programa', 'Campo del origen: Secuencial (malla regular) o Captación.'],
+    ['Periodo Troncal', 'El sufijo del código, después del guion, contiene únicamente caracteres «I». Ejemplos reales: 2025-I, 2025-II, 2026-III.'],
+    ['Periodo No Troncal', 'El sufijo incluye cualquier otra letra. Ejemplos reales: 2025-IA, 2026-IIE, 2025-IR, 2025-IIZ.']
+    ].map(function (r) { return '<tr><td style="font-weight:600;width:180px">' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div>';
+
+  document.getElementById('quality').innerHTML = html;
+}
+
+/* ================= ACTUALIZAR DATOS (real, en el navegador) ================= */
+/* El botón ACTUALIZAR abre un selector de archivo .xlsx (el que se descarga de
+   la carpeta de Drive) y reconstruye DATA por completo en el navegador, con
+   las mismas reglas de negocio que el pipeline Python: exclusión de
+   Categoria Docente = "ESPAÑOL", sección = Grupo Smart+Programa+Carrera+
+   Periodo+Sección, mediana de Alumnos por sección (redondeo half-up),
+   exclusión de secciones con mediana 0, y unidad de dictado anti-doble-conteo.
+   Sin backend: SheetJS parsea el .xlsx localmente, nada se sube a ningún servidor. */
+function fmtUpdateDate(d) {
+  var meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return p2(d.getDate()) + ' ' + meses[d.getMonth()] + ' ' + d.getFullYear() + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function setLastUpdate(d) {
+  document.getElementById('lastUpdate').innerHTML = 'Última actualización: <b>' + fmtUpdateDate(d) + '</b>';
+  try { localStorage.setItem('cdm_lastUpdate', d.getTime()); } catch (e) { }
+}
+(function initLastUpdate() {
+  if (DATA.empty) { document.getElementById('lastUpdate').textContent = ''; return; }
+  var t = null;
+  try { t = localStorage.getItem('cdm_lastUpdate'); } catch (e) { }
+  setLastUpdate(t ? new Date(+t) : (DATA.buildDate ? new Date(DATA.buildDate) : new Date()));
+})();
+
+var REQUIRED_COLS = ['Source.Name','Marca','Condición Periodo','Tipos Programa','Grupo Smart',
+  'Categoria Docente','Tipo Docente','Programa','Carrera','Periodo','Inicio Periodo','Fin Peirodo',
+  'Seccion','Usuario','Docente','Modalidad Ciclo','Modalidad Curso','Curso','Horario','Sesiones','Alumnos','Correo'];
+
+function showUpdateError(msg) {
+  var e = document.getElementById('updateError');
+  e.textContent = msg; e.classList.add('show');
+}
+function clearUpdateError() {
+  var e = document.getElementById('updateError');
+  e.textContent = ''; e.classList.remove('show');
+}
+
+function excelSerialToDate(v) {
+  if (v instanceof Date) return v;
+  if (typeof v === 'number') { var d = new Date(Math.round((v - 25569) * 86400 * 1000)); return d; }
+  var d2 = new Date(v); return isNaN(d2) ? null : d2;
+}
+var HORARIO_RE = /([A-Za-zÁÉÍÓÚáéíóú]{3})\s+(\d{1,2}):(\d{2})\s*[Aa]\s*(\d{1,2}):(\d{2})/g;
+/* Horas dictadas por docente = carga SEMANAL: suma directa de la duración de
+   cada bloque que aparece en el campo Horario (no se multiplica por Sesiones).
+   Ej.: "Mar 09:20 A 10:50, Mie 09:00 A 10:50" -> 1:30 + 1:50 = 3:20 por semana. */
+function horasEstimadas(horario) {
+  if (!horario) return 0;
+  var tot = 0, m;
+  HORARIO_RE.lastIndex = 0;
+  while ((m = HORARIO_RE.exec(horario))) {
+    var d = (parseInt(m[4]) * 60 + parseInt(m[5])) - (parseInt(m[2]) * 60 + parseInt(m[3]));
+    if (d <= 0 || d > 600) continue;
+    tot += d / 60;
+  }
+  return Math.round(tot * 100) / 100;
+}
+function medianHalfUp(arr) {
+  var s = arr.slice().sort(function (a, b) { return a - b; });
+  var n = s.length, med;
+  if (n % 2 === 1) med = s[(n - 1) / 2];
+  else med = (s[n / 2 - 1] + s[n / 2]) / 2;
+  return Math.floor(med + 0.5);
+}
+function cleanStr(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+
+function processWorkbook(rows) {
+  // rows: array of objects keyed by header name (first sheet)
+  var missing = REQUIRED_COLS.filter(function (c) { return rows.length && !(c in rows[0]); });
+  if (missing.length) throw new Error('Faltan columnas esperadas: ' + missing.join(', '));
+
+  // limpieza + exclusión ESPAÑOL
+  var clean = [];
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (cleanStr(r['Categoria Docente']) === 'ESPAÑOL') continue;
+    var o = {
+      Fuente: cleanStr(r['Source.Name']).replace(/\.csv$/i, ''),
+      Marca: cleanStr(r['Marca']),
+      CondicionPeriodo: cleanStr(r['Condición Periodo']),
+      TipoPrograma: cleanStr(r['Tipos Programa']),
+      Sede: cleanStr(r['Grupo Smart']),
+      CategoriaDocente: cleanStr(r['Categoria Docente']),
+      Programa: cleanStr(r['Programa']),
+      Carrera: cleanStr(r['Carrera']).toUpperCase(),
+      Periodo: cleanStr(r['Periodo']),
+      InicioPeriodo: excelSerialToDate(r['Inicio Periodo']),
+      Seccion: cleanStr(r['Seccion']),
+      Usuario: cleanStr(r['Usuario']),
+      Docente: cleanStr(r['Docente']).toUpperCase(),
+      ModCiclo: cleanStr(r['Modalidad Ciclo']),
+      ModCurso: cleanStr(r['Modalidad Curso']),
+      Curso: cleanStr(r['Curso']).toUpperCase(),
+      Horario: cleanStr(r['Horario']),
+      Sesiones: parseInt(r['Sesiones']) || 0,
+      Alumnos: parseInt(r['Alumnos']) || 0
+    };
+    o.Anio = (o.Periodo.match(/^\d{4}/) || [''])[0];
+    var suf = o.Periodo.split('-').pop().toUpperCase();
+    o.TipoPeriodo = /^I+$/.test(suf) ? 'Periodo Troncal' : 'Periodo No Troncal';
+    o.Horas = horasEstimadas(o.Horario);
+    o.UID = [o.Marca, o.Periodo, o.Seccion, o.Curso, o.Usuario, o.Horario, o.Sede, o.ModCurso].join('§');
+    o.SecKey = [o.Sede, o.Programa, o.Carrera, o.Periodo, o.Seccion].join('§');
+    clean.push(o);
+  }
+  if (!clean.length) throw new Error('No quedaron filas tras aplicar las reglas (revisa el archivo).');
+
+  // mediana por sección (half-up) y exclusión de mediana 0
+  var secAlumnos = {};
+  for (var i2 = 0; i2 < clean.length; i2++) {
+    var k = clean[i2].SecKey;
+    (secAlumnos[k] || (secAlumnos[k] = [])).push(clean[i2].Alumnos);
+  }
+  var secMed = {}, zeroKeys = {};
+  for (var k2 in secAlumnos) {
+    var med = medianHalfUp(secAlumnos[k2]);
+    secMed[k2] = med;
+    if (med === 0) zeroKeys[k2] = true;
+  }
+  var filtered = clean.filter(function (r) { return !zeroKeys[r.SecKey]; });
+  if (!filtered.length) throw new Error('Todas las secciones dieron mediana 0 con este archivo.');
+
+  // unidad de dictado: quedarnos con una fila representativa por UID (para hr/se), pero
+  // mantener todas para poder listar secciones por unidad
+  var byUID = {};
+  filtered.forEach(function (r) {
+    var u = byUID[r.UID];
+    if (!u) u = byUID[r.UID] = { row: r, secs: {}, hr: 0, se: 0 };
+    u.secs[r.SecKey] = 1;
+    u.hr = Math.max(u.hr, r.Horas);
+    u.se = Math.max(u.se, r.Sesiones);
+  });
+
+  // diccionarios
+  function dic(getter) {
+    var set = {};
+    Object.keys(byUID).forEach(function (uid) { set[getter(byUID[uid].row)] = 1; });
+    var arr = Object.keys(set).sort();
+    var map = {}; arr.forEach(function (v, i) { map[v] = i; });
+    return { arr: arr, map: map };
+  }
+  var dMarca = dic(function (r) { return r.Marca; });
+  var dSede = dic(function (r) { return r.Sede; });
+  var dPrograma = dic(function (r) { return r.Programa; });
+  var dTipoProg = dic(function (r) { return r.TipoPrograma; });
+  var dPeriodo = dic(function (r) { return r.Periodo; });
+  var dTipo = dic(function (r) { return r.TipoPeriodo; });
+  var dAnio = dic(function (r) { return r.Anio; });
+  var dCond = dic(function (r) { return r.CondicionPeriodo; });
+  var dModCiclo = dic(function (r) { return r.ModCiclo; });
+  var dModCurso = dic(function (r) { return r.ModCurso; });
+  var dCurso = dic(function (r) { return r.Curso; });
+  var dDocente = dic(function (r) { return r.Docente; });
+  var dCat = dic(function (r) { return r.CategoriaDocente; });
+  var dUser = dic(function (r) { return r.Usuario; });
+
+  // secciones: solo las que sobrevivieron (mediana>0), con su carrera
+  var secKeys = Object.keys(secMed).filter(function (k) { return !zeroKeys[k]; }).sort();
+  var secIdx = {}; secKeys.forEach(function (k, i) { secIdx[k] = i; });
+  var secCarreraVal = {};
+  filtered.forEach(function (r) { if (!(r.SecKey in secCarreraVal)) secCarreraVal[r.SecKey] = r.Carrera; });
+  var carrSet = {}; secKeys.forEach(function (k) { carrSet[secCarreraVal[k]] = 1; });
+  var carrArr = Object.keys(carrSet).sort(); var carrMap = {}; carrArr.forEach(function (v, i) { carrMap[v] = i; });
+  var secAl = secKeys.map(function (k) { return secMed[k]; });
+  var secCar = secKeys.map(function (k) { return carrMap[secCarreraVal[k]]; });
+
+  var uids = Object.keys(byUID);
+  var C = {
+    marca: [], sede: [], programa: [], tipoProg: [], periodo: [], tipo: [], anio: [], cond: [],
+    modCiclo: [], modCurso: [], curso: [], docente: [], cat: [], user: [], se: [], hr: [], seccs: []
+  };
+  uids.forEach(function (uid) {
+    var u = byUID[uid], r = u.row;
+    C.marca.push(dMarca.map[r.Marca]);
+    C.sede.push(dSede.map[r.Sede]);
+    C.programa.push(dPrograma.map[r.Programa]);
+    C.tipoProg.push(dTipoProg.map[r.TipoPrograma]);
+    C.periodo.push(dPeriodo.map[r.Periodo]);
+    C.tipo.push(dTipo.map[r.TipoPeriodo]);
+    C.anio.push(dAnio.map[r.Anio]);
+    C.cond.push(dCond.map[r.CondicionPeriodo]);
+    C.modCiclo.push(dModCiclo.map[r.ModCiclo]);
+    C.modCurso.push(dModCurso.map[r.ModCurso]);
+    C.curso.push(dCurso.map[r.Curso]);
+    C.docente.push(dDocente.map[r.Docente]);
+    C.cat.push(dCat.map[r.CategoriaDocente]);
+    C.user.push(dUser.map[r.Usuario]);
+    C.se.push(u.se);
+    C.hr.push(Math.round(u.hr * 100));
+    C.seccs.push(Object.keys(u.secs).map(function (k) { return secIdx[k]; }));
+  });
+
+  // orden de periodos por fecha de inicio mínima
+  var periodoMinDate = {};
+  filtered.forEach(function (r) {
+    if (!r.InicioPeriodo) return;
+    var t = r.InicioPeriodo.getTime();
+    if (!(r.Periodo in periodoMinDate) || t < periodoMinDate[r.Periodo]) periodoMinDate[r.Periodo] = t;
+  });
+  var periodoOrden = dPeriodo.arr.map(function (p, i) { return { i: i, t: periodoMinDate[p] || 0 }; })
+    .sort(function (a, b) { return a.t - b.t; }).map(function (x) { return x.i; });
+
+  var D = {
+    marca: dMarca.arr, sede: dSede.arr, programa: dPrograma.arr, tipoProg: dTipoProg.arr,
+    periodo: dPeriodo.arr, tipo: dTipo.arr, anio: dAnio.arr, cond: dCond.arr,
+    modCiclo: dModCiclo.arr, modCurso: dModCurso.arr, curso: dCurso.arr, docente: dDocente.arr,
+    cat: dCat.arr, carrera: carrArr, secAl: secAl, secCar: secCar, periodoOrden: periodoOrden
+  };
+  return { D: D, C: C, meta: { nUnidades: uids.length, nSecciones: secKeys.length, nDocentes: dUser.arr.length } };
+}
+
+function readWorkbookFile(file) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onerror = function () { reject(new Error('No se pudo leer el archivo.')); };
+    reader.onload = function (e) {
+      try {
+        var wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+        var sheet = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+        resolve(rows);
+      } catch (err) { reject(err); }
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+document.getElementById('btnUpdate').onclick = function () {
+  clearUpdateError();
+  document.getElementById('fileUpdate').click();
+};
+
+document.getElementById('fileUpdate').onchange = function (e) {
+  var file = e.target.files[0];
+  e.target.value = ''; // permite re-seleccionar el mismo archivo después
+  if (!file) return;
+  clearUpdateError();
+
+  var btn = document.getElementById('btnUpdate'), label = document.getElementById('btnUpdateLabel');
+  var wrap = document.getElementById('updateProgWrap'), fill = document.getElementById('updateProgFill'), pct = document.getElementById('updateProgPct');
+  btn.disabled = true; btn.classList.add('spin');
+  wrap.classList.remove('hide');
+  fill.style.width = '15%'; pct.textContent = '15%'; label.textContent = 'Leyendo archivo…';
+
+  readWorkbookFile(file).then(function (rows) {
+    fill.style.width = '45%'; pct.textContent = '45%'; label.textContent = 'Aplicando reglas de negocio…';
+    return new Promise(function (resolve) { setTimeout(function () { resolve(rows); }, 120); });
+  }).then(function (rows) {
+    var newData = processWorkbook(rows);
+    fill.style.width = '80%'; pct.textContent = '80%'; label.textContent = 'Reconstruyendo indicadores…';
+    return new Promise(function (resolve) { setTimeout(function () { resolve(newData); }, 120); });
+  }).then(function (newData) {
+    D = newData.D; C = newData.C; N = C.marca.length; DATA.D = D; DATA.C = C; DATA.meta = newData.meta;
+    FDEF.forEach(function (f) { F[f.k] = {}; });
+    buildFilters();
+    render();
+    fill.style.width = '100%'; pct.textContent = '100%'; label.textContent = 'Datos al día';
+    setLastUpdate(new Date());
+    setTimeout(function () {
+      btn.disabled = false; btn.classList.remove('spin');
+      label.textContent = 'ACTUALIZAR';
+      wrap.classList.add('hide'); fill.style.width = '0%'; pct.textContent = '0%';
+    }, 900);
+  }).catch(function (err) {
+    btn.disabled = false; btn.classList.remove('spin');
+    label.textContent = 'ACTUALIZAR';
+    wrap.classList.add('hide'); fill.style.width = '0%'; pct.textContent = '0%';
+    showUpdateError('No se pudo actualizar: ' + err.message);
+  });
+};
+
+/* ================= INIT ================= */
+document.getElementById('resetAll').onclick = function () { FDEF.forEach(function (f) { F[f.k] = {}; }); render(); };
+buildTabs();
+if (C.marca && C.marca.length > 0) buildFilters();
+render();
+
+</script>
+</body>
+</html>
